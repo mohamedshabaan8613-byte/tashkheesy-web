@@ -22,8 +22,28 @@
 
 import { useState, useCallback } from "react";
 import type { BookingPhase, ConsultationBookingSession } from "../../types/consultationBookingTypes";
-import { isReschedulablePhase, getReschedulePolicyMessage } from "../../orchestrators/RescheduleOrchestrator";
+import { isReschedulablePhase } from "../../types/consultationBookingTypesPatch";
 import { useRescheduleBooking } from "../../hooks/useRescheduleBooking";
+
+function getReschedulePolicyMessage(currentPhase: BookingPhase): string {
+  switch (currentPhase) {
+    case "CONFIRMED":
+    case "RESCHEDULED":
+      return "";
+
+    case "CANCELLED":
+      return "لا يمكن إعادة جدولة حجز ملغي.";
+
+    case "EXPIRED":
+      return "انتهت صلاحية الحجز.";
+
+    case "COMPLETED":
+      return "لا يمكن إعادة جدولة جلسة مكتملة.";
+
+    default:
+      return "إعادة الجدولة غير متاحة في المرحلة الحالية.";
+  }
+}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 

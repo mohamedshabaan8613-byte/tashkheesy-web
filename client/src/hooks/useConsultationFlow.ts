@@ -145,12 +145,9 @@ export function useConsultationFlow(): UseConsultationFlowReturn {
   const canConfirm = useMemo(() => intent !== null, [intent]);
 
   const canExit = useMemo(
-    () =>
-      flowPhase !== "IDLE" &&
-      flowPhase !== "SUCCESS" &&
-      flowPhase !== "EXITED",
-    [flowPhase]
-  );
+  () => flowPhase !== "IDLE",
+  [flowPhase]
+);
 
   // ─ navigateToConsultation
   const navigateToConsultation = useCallback(

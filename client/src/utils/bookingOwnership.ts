@@ -28,7 +28,7 @@
 import type { ConsultationBookingSession } from "../types/consultationBookingTypes";
 import { isSessionExpired } from "../types/consultationBookingTypes";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 
 // ─── Ownership Result ─────────────────────────────────────────────────────────
 
@@ -123,7 +123,7 @@ export function useBookingOwnershipGuard(
   sessionId: string | null | undefined,
   loadSession: (id: string) => ConsultationBookingSession | null
 ): { isOwned: boolean; isChecking: boolean; ownershipStatus: BookingOwnershipStatus | null } {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [isChecking, setIsChecking] = useState(true);
   const [ownershipStatus, setOwnershipStatus] = useState<BookingOwnershipStatus | null>(null);
 
@@ -136,13 +136,13 @@ export function useBookingOwnershipGuard(
       // redirect بناءً على سبب الرفض
       switch (result.status) {
         case "EXPIRED":
-          navigate("/consultation/start", { replace: true });
+          setLocation("/consultation/start");
           break;
         case "NOT_FOUND":
         case "MISMATCH":
         case "UNAUTHORIZED":
         default:
-          navigate("/consultation/start", { replace: true });
+          setLocation("/consultation/start");
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

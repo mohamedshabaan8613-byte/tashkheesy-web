@@ -108,15 +108,17 @@ export function checkSessionValidity(
 
   // ── 5. Ownership mismatch ─────────────────────────────────────────────────
   if (expectedOwnToken !== null) {
-    const sessionToken = (session as Record<string, unknown>).ownershipToken as string | undefined;
-    if (sessionToken && sessionToken !== expectedOwnToken) {
-      return {
-        invalidated: true,
-        reason: "ownership_mismatch",
-        details: `expected:${expectedOwnToken} actual:${sessionToken}`,
-      };
-    }
+  const sessionToken =
+    (session as unknown as Record<string, unknown>).ownershipToken as string | undefined;
+
+  if (sessionToken && sessionToken !== expectedOwnToken) {
+    return {
+      invalidated: true,
+      reason: "ownership_mismatch",
+      details: `expected:${expectedOwnToken} actual:${sessionToken}`,
+    };
   }
+}
 
   return { invalidated: false };
 }

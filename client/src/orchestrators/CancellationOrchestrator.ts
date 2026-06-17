@@ -39,11 +39,19 @@
  */
 
 import type { BookingPhase, ConsultationBookingSession } from "../types/consultationBookingTypes";
-import { isValidTransition, CANCELLABLE_PHASES } from "../types/consultationBookingTypes";
+import { isValidTransition } from "../types/consultationBookingTypes";
 import { validateLifecycleVersion } from "../reliability/lifecycleVersionValidator";
 import { broadcastBookingUpdate } from "../reliability/storageEventSync";
 import { bookingEventBus, createBookingEvent } from "../types/bookingDomainEvents";
 import { createClient } from "@supabase/supabase-js";
+
+const CANCELLABLE_PHASES: BookingPhase[] = [
+  "SPECIALIST_SELECTION",
+  "SLOT_SELECTION",
+  "REVIEW",
+  "CONFIRMED",
+  "RESCHEDULED",
+];
 
 // ─── Input / Output types ─────────────────────────────────────────────────────
 
@@ -90,10 +98,14 @@ export async function orchestrateCancellation(
   const { session, ownershipToken, reason = "user_requested", authoritativeVersion } = input;
   const { transitionTo, supabase } = deps;
 
-  // ── STEP 1: Validate ownership token ─────────────────────────────────────
-  const sessionToken = (session as Record<string, unknown>).ownershipToken as string | undefined;
+// ── STEP 1: Validate ownership token
+
+  const sessionToken =
+    (session as unknown as Record<string, unknown>).ownershipToken as string | undefined;
+
   // ownershipToken = sessionId in v1 (Sprint 3.5). Full token column in Sprint 3.6.
   const effectiveSessionToken = sessionToken ?? session.sessionId;
+
   if (ownershipToken !== effectiveSessionToken) {
     return {
       success: false,
@@ -103,7 +115,7 @@ export async function orchestrateCancellation(
   }
 
   // ── STEP 2: Validate cancellable phase (Policy Enforcement) ─────────────
-  if (!CANCELLABLE_PHASES.includes(session.bookingFlowPhase)) {
+   if (!CANCELLABLE_PHASES.includes(session.bookingFlowPhase)) {
     return {
       success: false,
       reason: "non_cancellable_phase",
@@ -132,15 +144,21 @@ export async function orchestrateCancellation(
     return { success: false, reason: "stale_lifecycle_version", details: versionCheck.reason };
   }
 
-  // ── STEP 4: Release slot reservation (if exists) ────────────────────────
-  const reservationId = (session as Record<string, unknown>).reservationId as string | undefined;
-  if (reservationId && supabase) {
-    try {
-      const { error: releaseError } = await supabase
-        .from("slot_reservations")
-        .update({ status: "RELEASED", released_at: new Date().toISOString() })
-        .eq("id", reservationId)
-        .eq("status", "RESERVED");
+   // ── STEP 4: Release slot reservation (if exists) ────────────────────────
+
+const reservationId =
+  (session as unknown as Record<string, unknown>).reservationId as string | undefined;
+
+if (reservationId && supabase) {
+  try {
+  const { error: releaseError } = await supabase
+  .from("slot_reservations")
+  .update({
+    status: "RELEASED",
+    released_at: new Date().toISOString(),
+  } as never)
+  .eq("id", reservationId)
+  .eq("status", "RESERVED");
 
       if (releaseError) {
         // Non-fatal: log and continue — reservation release failure
@@ -163,18 +181,17 @@ export async function orchestrateCancellation(
   const cancelledAt = new Date().toISOString();
   if (supabase) {
     try {
-      const { error: updateError } = await supabase
-        .from("consultations")
-        .update({
-          status: "CANCELLED",
-          booking_phase: "CANCELLED",
-          cancelled_at: cancelledAt,
-          cancellation_reason: reason,
-          updated_at: cancelledAt,
-        })
-        .eq("id", session.sessionId)
-        .eq("ownership_token", ownershipToken);
-
+        const { error: updateError } = await supabase
+  .from("consultations")
+  .update({
+    status: "CANCELLED",
+    booking_phase: "CANCELLED",
+    cancelled_at: cancelledAt,
+    cancellation_reason: reason,
+    updated_at: new Date().toISOString(),
+  } as never)
+  .eq("id", session.sessionId)
+  .eq("ownership_token", ownershipToken);
       if (updateError) {
         return {
           success: false,
@@ -200,7 +217,6 @@ export async function orchestrateCancellation(
       {
         reason,
         cancelledAt,
-        previousPhase: session.bookingFlowPhase,
         reservationId: reservationId ?? null,
       },
     );
@@ -251,11 +267,10 @@ export function isCancellablePhase(phase: BookingPhase): boolean {
  * Used in tooltip / error UI.
  */
 export function getCancellationPolicyMessage(phase: BookingPhase): string {
-  const messages: Partial<Record<BookingPhase, string>> = {
+   const messages: Partial<Record<BookingPhase, string>> = {
     EXPIRED: "لا يمكن إلغاء حجز منتهية مدته.",
     COMPLETED: "لا يمكن إلغاء جلسة مكتملة.",
     CANCELLED: "الحجز ملغى بالفعل.",
-    CANCELLING: "جاري تنفيذ الإلغاء...",
     ABANDONED: "انتهت صلاحية هذا الحجز.",
   };
   return messages[phase] ?? "الإلغاء غير متاح في الوضع الحالي.";

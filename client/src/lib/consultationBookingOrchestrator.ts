@@ -92,7 +92,7 @@ export function resolveBookingRoute(
     return { type: "contextual", route: CONSULTATION_ROUTES.BOOKING };
   }
 
-  return { type: "generic", route: CONSULTATION_ROUTES.BOOKING_GENERIC };
+  return { type: "generic", route: CONSULTATION_ROUTES.BOOKING };
 }
 
 // ---------------------------------------------------------------------------

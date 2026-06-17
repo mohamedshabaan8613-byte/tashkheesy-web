@@ -110,8 +110,8 @@ export function resolveIntroCopy(
   switch (intent.entryPoint) {
     case "assessment_result": {
       const name = intent.assessmentResult?.subjectName;
-      const isChild =
-        intent.assessmentResult?.pathType === "child_assessment";
+        const isChild =
+  Boolean(intent.assessmentResult?.childId);
       return {
         title: isChild
           ? `الخطوة التالية: استشارة متخصصة لـ${name ? ` ${name}` : " طفلك"}`
@@ -228,7 +228,7 @@ export function resolveSteps(
 export function resolveResultSummary(
   result: AssessmentResultPayload
 ): ResultSummaryCopy {
-  const isChild = result.pathType === "child_assessment";
+  const isChild = Boolean(result.childId);
 
   const icon = isChild ? "👦" : "🧑";
 

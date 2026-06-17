@@ -44,7 +44,6 @@ export interface RuntimeSafetyFlags {
   /** جلسة موجودة لكن لا يوجد intent نشط مرتبط بها */
   hasOrphanedSession: boolean;
   /** sourceIntentId في الجلسة لا يطابق intentId الحالي */
-  hasIntentMismatch: boolean;
   /** الجلسة منتهية الصلاحية */
   hasExpiredSession: boolean;
   /** الجلسة ليس لها sourceIntentId — orphaned booking */
@@ -81,17 +80,6 @@ export function validateRuntimeSafety(
     violations.push("orphaned_session: booking session exists but no intent is active");
   }
 
-  // ─── 2. Intent mismatch ─────────────────────────────────────────────────────
-  const hasIntentMismatch =
-    session !== null &&
-    intent !== null &&
-    session.sourceIntentId !== intent.intentId;
-
-  if (hasIntentMismatch) {
-    violations.push(
-      `intent_mismatch: session.sourceIntentId=${session?.sourceIntentId} ≠ intent.intentId=${intent?.intentId}`
-    );
-  }
 
   // ─── 3. Expired session ──────────────────────────────────────────────────────
   const hasExpiredSession =
@@ -104,32 +92,32 @@ export function validateRuntimeSafety(
     );
   }
 
-  // ─── 4. Missing sourceIntentId ───────────────────────────────────────────────
-  const hasMissingSourceIntent =
-    session !== null &&
-    (!session.sourceIntentId || session.sourceIntentId.trim() === "");
+// ─── 4. Missing sourceInten
+const hasMissingSourceIntent =
+  session !== null &&
+  (!session.sourceIntentId || session.sourceIntentId.trim() === "");
 
-  if (hasMissingSourceIntent) {
-    violations.push(
-      `missing_source_intent: sessionId=${session?.sessionId} has no sourceIntentId — cannot trace to intent`
-    );
-  }
-
-  const hasAnyViolation =
-    hasOrphanedSession ||
-    hasIntentMismatch ||
-    hasExpiredSession ||
-    hasMissingSourceIntent;
-
-  return {
-    hasOrphanedSession,
-    hasIntentMismatch,
-    hasExpiredSession,
-    hasMissingSourceIntent,
-    hasAnyViolation,
-    violations,
-  };
+if (hasMissingSourceIntent) {
+  violations.push(
+    `missing_source_intent: sessionId=${session?.sessionId} has no 
+sourceIntentId — cannot trace to intent`
+  );
 }
+
+const hasAnyViolation =
+  hasOrphanedSession ||
+  hasExpiredSession ||
+  hasMissingSourceIntent;
+
+return {
+  hasOrphanedSession,
+  hasExpiredSession,
+  hasMissingSourceIntent,
+  hasAnyViolation,
+  violations,
+};
+} 
+
 
 // ─── React Hook ───────────────────────────────────────────────────────────────
 

@@ -18,20 +18,22 @@
  * ════════════════════════════════════════════════
  */
 
-import type {
+  import type {
   BookingDenialReason,
 } from "../types/consultationEntitlements";
+
 import type {
-  BookingInterruptionReason,
   BookingLifecyclePhase,
   BookingRecoveryState,
+  BookingRecoveryReason,
+  BookingEntryPoint,
+  BookingEntitlementType,
   ConsultationBookingSession,
-  ConsultationEntryPoint,
 } from "../types/consultationBookingTypes";
-import type { ConsultationEntitlement } from "../types/consultationEntitlements";
+
 import {
-  BOOKING_RECOVERABLE_PHASES,
-  BOOKING_TERMINAL_PHASES,
+  RECOVERABLE_PHASES,
+  TERMINAL_PHASES,
 } from "../types/consultationBookingTypes";
 
 // ---------------------------------------------------------------------------
@@ -57,7 +59,7 @@ function isValidTransition(
   to: BookingLifecyclePhase
 ): boolean {
   // لا يمكن الخروج من حالة نهائية
-  if (BOOKING_TERMINAL_PHASES.has(from)) return false;
+  if (TERMINAL_PHASES.includes(from)) return false;
 
   // إلى CANCELLED أو EXPIRED: مسموح من أي حالة غير نهائية
   if (to === "CANCELLED" || to === "EXPIRED" || to === "ABANDONED") return true;
@@ -129,30 +131,42 @@ export function createConsultationBookingRepository() {
 
   // ---------------------------------------------------------------------------
 
-  function create(
-    intentId: string,
-    entryPoint: ConsultationEntryPoint,
-    entitlementType: ConsultationEntitlement,
-    assessmentSessionId?: string
-  ): ConsultationBookingSession {
-    const now = new Date().toISOString();
-    const initialRecovery: BookingRecoveryState = {
-      wasRecovered: false,
-      recoveryAttempts: 0,
-    };
+     function create(
+  intentId: string,
+  entryPoint: BookingEntryPoint,
+  entitlementType: BookingEntitlementType,
+  assessmentSessionId?: string
+): ConsultationBookingSession {
+    
+const now = new Date().toISOString();
+
+const initialRecovery: BookingRecoveryState = {
+  status: "fresh",
+};
 
     const session: ConsultationBookingSession = {
-      sessionId: generateSessionId(),
-      consultationIntentId: intentId,
-      entryPoint,
-      assessmentSessionId,
-      entitlementType,
-      bookingStatus: "CREATED",
-      createdAt: now,
-      lastActivityAt: now,
-      recoveryState: initialRecovery,
-    };
+  sessionId: generateSessionId(),
 
+  sourceIntentId: intentId,
+  consultationIntentId: intentId,
+
+  bookingFlowPhase: "CREATED",
+  bookingStatus: "CREATED",
+
+  createdAt: now,
+  lastActivityAt: now,
+  expiresAt: new Date(
+    Date.now() + 2 * 60 * 60 * 1000
+  ).toISOString(),
+
+  lifecycleVersion: "v1",
+
+  entryPoint,
+  assessmentSessionId,
+  entitlementType,
+
+  recoveryState: initialRecovery,
+};
     _session = session;
     persistSession(session);
     return session;
@@ -170,7 +184,7 @@ export function createConsultationBookingRepository() {
     to: BookingLifecyclePhase,
     extras?: Partial<Pick<
       ConsultationBookingSession,
-      "selectedSpecialistId" | "selectedSlotId" | "confirmedAt" | "denialReason"
+      "selectedSpecialistId" | "selectedSlotId"
     >>
   ): { success: boolean; session: ConsultationBookingSession | null } {
     if (!_session) return { success: false, session: null };
@@ -191,7 +205,9 @@ export function createConsultationBookingRepository() {
       ...extras,
     };
 
-    persistSession(_session);
+    if (_session) {
+  persistSession(_session);
+}
     return { success: true, session: _session };
   }
 
@@ -244,17 +260,17 @@ export function createConsultationBookingRepository() {
    *
    * شروط الاستعادة:
    *   • توجد جلسة مخزّنة
-   *   • حالتها قابلة للاستعادة (BOOKING_RECOVERABLE_PHASES)
+   *   • حالتها قابلة للاستعادة (RECOVERABLE_PHASES)
    *   • لم تنته صلاحيتها (أقل من 2 ساعة)
    */
-  function recover(
-    reason: BookingInterruptionReason
-  ): ConsultationBookingSession | null {
-    const persisted = _session ?? loadPersistedSession();
-    if (!persisted) return null;
-
-    // فحص إذا الحالة قابلة للاستعادة
-    if (!BOOKING_RECOVERABLE_PHASES.has(persisted.bookingStatus)) return null;
+function recover(
+  reason: BookingRecoveryReason
+): ConsultationBookingSession | null {
+  const persisted = _session ?? loadPersistedSession();
+  if (!persisted) return null;
+  
+  // فحص إذا الحالة قابلة للاستعادة
+    if (!RECOVERABLE_PHASES.includes(persisted.bookingStatus)) return null;
 
     // فحص عمر الجلسة (2 ساعة)
     const ageMs = Date.now() - new Date(persisted.lastActivityAt).getTime();
@@ -263,13 +279,12 @@ export function createConsultationBookingRepository() {
     _session = {
       ...persisted,
       lastActivityAt: new Date().toISOString(),
-      recoveryState: {
-        wasRecovered: true,
-        lastInterruptionReason: reason,
-        recoveryAttempts: (persisted.recoveryState.recoveryAttempts ?? 0) + 1,
-        lastActiveAt: persisted.lastActivityAt,
-        interruptedAtPhase: persisted.bookingStatus,
-      },
+recoveryState: {
+  status: "recovered",
+  reason,
+  recoveredAt: new Date().toISOString(),
+  recoveredPhase: persisted.bookingStatus,
+},
     };
 
     persistSession(_session);

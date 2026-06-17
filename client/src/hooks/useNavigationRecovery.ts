@@ -17,7 +17,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useConsultationContext } from "../contexts/ConsultationContext";
-import { CONSULTATION_ROUTES } from "../types/consultationTypes";
+import {
+  CONSULTATION_ROUTES,
+  type ConsultationFlowPhase,
+} from "../types/consultationTypes";
 import {
   hydrateConsultationIntent,
   isIntentStillValid,
@@ -26,7 +29,6 @@ import {
   getPhaseFromPath,
   getRecoveryPhase,
   transition,
-  type ExtendedFlowPhase,
 } from "../lib/consultationStateMachine";
 
 // ---------------------------------------------------------------------------
@@ -36,7 +38,7 @@ import {
 export interface NavigationRecoveryState {
   wasRecovered: boolean;
   recoverySource: "back_button" | "refresh" | "auth_redirect" | "none";
-  currentPhase: ExtendedFlowPhase;
+  currentPhase: ConsultationFlowPhase | null;
 }
 
 export interface UseNavigationRecoveryReturn {
@@ -80,7 +82,7 @@ export function useNavigationRecovery(): UseNavigationRecoveryReturn {
       window.location.search
     );
 
-    const phase = getRecoveryPhase(hydration, window.location.pathname);
+   const phase = getPhaseFromPath(window.location.pathname) ?? "IDLE";
 
     if (hydration.wasRecovered || hydration.source === "url") {
       setRecoveryState({
@@ -111,7 +113,11 @@ export function useNavigationRecovery(): UseNavigationRecoveryReturn {
       }
 
       // Guard: إذا رجع من consultation إلى صفحة عادية → امسح intent
-      if (nextPhase === "IDLE" && currentPhase !== "IDLE") {
+      if (
+  nextPhase === "IDLE" &&
+  currentPhase !== null &&
+  currentPhase !== "IDLE"
+) {
         const result = transition(currentPhase, "EXITED");
         if (result.success) {
           clearIntent();

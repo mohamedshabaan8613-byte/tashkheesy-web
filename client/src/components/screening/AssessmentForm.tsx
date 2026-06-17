@@ -113,11 +113,6 @@ export default function AssessmentForm({
     void trackFunnelStart(funnelSession);
   }
 
-  function handleFunnelBlur(fieldName: "name" | "age") {
-    if (!funnelSession) return;
-    funnelSession.onFieldBlur(fieldName);
-  }
-
   // onSubmit wrapper: نُطلق trackFunnelSubmit بعد نجاح الـ parent handleSubmit
   // المشكلة: handleSubmit يستدعي navigate() فوراً — الـ submit tracker يجب أن يكون
   // fire-and-forget قبل navigate، لذا نحتاج hook في SelfAssessment.tsx
@@ -177,7 +172,6 @@ export default function AssessmentForm({
               e.target.style.border = nameError ? "1.5px solid #EF4444" : "1.5px solid #D8E8E7";
               e.target.style.boxShadow = "inset 0 1px 3px rgba(0,0,0,0.04)";
               // Step 7a: blur = hesitation signal
-              handleFunnelBlur("name");
             }}
             autoComplete="off"
             aria-describedby={nameError ? "name-error" : undefined}
@@ -227,7 +221,6 @@ export default function AssessmentForm({
               e.target.style.border = ageError ? "1.5px solid #EF4444" : "1.5px solid #D8E8E7";
               e.target.style.boxShadow = "inset 0 1px 3px rgba(0,0,0,0.04)";
               // Step 7a: blur = hesitation signal
-              handleFunnelBlur("age");
             }}
             aria-describedby={ageError ? "age-error" : "age-hint"}
           />

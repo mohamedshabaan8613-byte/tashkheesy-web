@@ -473,12 +473,12 @@ export default function ScreeningResult({ sessionId }: ScreeningResultProps) {
       pathType: urlPathType,
       screeningType: data.screeningType,
       mode: urlMode ?? undefined,
-      subjectType,
-      subjectName: data.childName || undefined,
-      subjectAge: data.childAge ? String(data.childAge) : undefined,
-      localChildId: localChildId ?? undefined,
-      result: data,
+      subjectType: subjectType === "unknown" ? "child" : subjectType,
+      subjectName: data.childName ?? "",
+      subjectAge: data.childAge ? String(data.childAge) : "",
+      result: data as unknown as Record<string, unknown>,
       completedAt: data.completedAt,
+      source: "screening_result",
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);

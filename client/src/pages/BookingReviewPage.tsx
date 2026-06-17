@@ -160,8 +160,10 @@ export default function BookingReviewPage() {
     if (!session) return;
     if (confirmState.status === "confirming") return; // منع double-submit
 
-    const reservationId = (session as Record<string, unknown>).reservationId as string | undefined;
-    const ownershipToken = session.sessionId; // ownershipToken = sessionId في v1
+      const reservationId =
+  (session as unknown as Record<string, unknown>).reservationId as string | undefined;
+
+const ownershipToken = session.sessionId; // ownershipToken = sessionId في v1
 
     if (!reservationId) {
       // reservationId غير موجود: عادة لم يكتمل SlotReservationOrchestrator
@@ -189,7 +191,7 @@ export default function BookingReviewPage() {
     );
 
     if (result.success) {
-      navigate(CONSULTATION_ROUTES.CONFIRMED, { replace: true });
+      navigate(CONSULTATION_ROUTES.CONFIRMATION, { replace: true });
     } else {
       setConfirmState({
         status: "failed",

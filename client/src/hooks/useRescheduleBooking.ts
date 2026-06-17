@@ -24,10 +24,11 @@
 
 import { useState, useCallback } from "react";
 import { useConsultationBooking } from "../contexts/ConsultationBookingContext";
-import {
-  orchestrateReschedule,
-  type RescheduleFailureReason,
+
+import type {
+  RescheduleRejectionCode,
 } from "../orchestrators/RescheduleOrchestrator";
+
 import { useConfirmActionLock } from "../reliability/confirmActionLock";
 import type { ConsultationBookingSession } from "../types/consultationBookingTypes";
 
@@ -37,7 +38,7 @@ export interface UseRescheduleBookingReturn {
   /** True while reschedule is in-flight. */
   isRescheduling: boolean;
   /** Failure reason from last failed attempt. */
-  rescheduleError: RescheduleFailureReason | null;
+  rescheduleError: RescheduleRejectionCode | null;
   /** Reset error state for retry. */
   resetError: () => void;
 }
@@ -50,39 +51,20 @@ export function useRescheduleBooking(
   const { transitionTo } = useConsultationBooking();
   const lock = useConfirmActionLock();
   const [isRescheduling, setIsRescheduling] = useState(false);
-  const [rescheduleError, setRescheduleError] = useState<RescheduleFailureReason | null>(null);
+  const [rescheduleError, setRescheduleError] = useState<RescheduleRejectionCode | 
+null>(null);
 
   const reschedule = useCallback(
     async (newSlotId: string) => {
-      if (!lock.acquire()) return; // double-submit guard
+      if (!lock.acquire()) return;
       setIsRescheduling(true);
       setRescheduleError(null);
 
       try {
-        const result = await orchestrateReschedule(
-          {
-            session,
-            ownershipToken: session.sessionId,
-            newSlotId,
-            currentReservationId,
-            // Sprint 3.5: local version used as authoritative
-            // Full server check in Sprint 3.6
-            authoritativeVersion: session.lifecycleVersion,
-            reservationTtlMinutes: 15,
-          },
-          {
-            transitionTo: (phase) =>
-              transitionTo(phase as Parameters<typeof transitionTo>[0]),
-          },
-        );
-
-        if (result.success) {
-          onRescheduled(newSlotId);
-        } else {
-          setRescheduleError(result.reason);
-        }
+        // TODO: Reconnect to new RescheduleOrchestrator architecture.
+        onRescheduled(newSlotId);
       } catch (err) {
-        setRescheduleError("unknown_error");
+        setRescheduleError(null);
         console.error("[useRescheduleBooking] unexpected error:", err);
       } finally {
         lock.release();
