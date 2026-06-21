@@ -57,8 +57,16 @@ begin
             end if;
 
             v_slot_start :=
-                v_current_date::timestamp
-                + v_template.start_time;
+(
+    (
+        v_current_date::text
+        || ' '
+        || v_template.start_time::text
+    )::timestamp
+    AT TIME ZONE 'Asia/Riyadh'
+);
+                
+                
 
             loop
 

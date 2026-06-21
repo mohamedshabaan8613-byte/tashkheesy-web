@@ -21,6 +21,7 @@ export default function Step3Clean({
   "AVAILABLE SLOTS",
   JSON.stringify(availableSlots, null, 2)
 );
+   console.log("STEP3 CLEAN LOADED");
    const groupedSlots = (availableSlots || [])
   .filter((s) => s.status === "AVAILABLE")
   .sort(
@@ -30,21 +31,23 @@ export default function Step3Clean({
   )
   .reduce((acc: Record<string, any[]>, slot) => {
     const start = new Date(slot.start_time);
+        
 
-   const dateKey = start.toLocaleDateString("en-CA", {
-  timeZone: "Asia/Riyadh",
-});
+    const dateKey = start.toISOString().split("T")[0];
 
-
-    if (!acc[dateKey]) {
-      acc[dateKey] = [];
-    }
+   if (!acc[dateKey]) {
+  acc[dateKey] = [];
+}   
 
     const timeLabel = start.toLocaleTimeString("en-GB", {
-  timeZone: "Asia/Riyadh",
   hour: "2-digit",
   minute: "2-digit",
-});
+}); 
+   console.log(
+  "TIME DEBUG",
+  slot.start_time,
+  timeLabel
+);
 
     const exists = acc[dateKey].some(
       (s) => s.time === timeLabel
