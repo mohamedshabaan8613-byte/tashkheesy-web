@@ -31,16 +31,20 @@ export default function Step3Clean({
   .reduce((acc: Record<string, any[]>, slot) => {
     const start = new Date(slot.start_time);
 
-    const dateKey = start.toISOString().split("T")[0];
+   const dateKey = start.toLocaleDateString("en-CA", {
+  timeZone: "Asia/Riyadh",
+});
+
 
     if (!acc[dateKey]) {
       acc[dateKey] = [];
     }
 
     const timeLabel = start.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  timeZone: "Asia/Riyadh",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
     const exists = acc[dateKey].some(
       (s) => s.time === timeLabel
@@ -56,7 +60,7 @@ export default function Step3Clean({
     return acc;
   }, {});    
 
-  const dates = Object.keys(groupedSlots);
+  const dates = Object.keys(groupedSlots).slice(0, 14);
   const slots = groupedSlots[booking.date] || [];
 
   const canProceed =
