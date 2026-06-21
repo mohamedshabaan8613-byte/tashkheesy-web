@@ -22,7 +22,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation } from "wouter";
 import { useConsultationBooking } from "../../contexts/ConsultationBookingContext";
 import { useBookingOwnershipGuard } from "../../utils/bookingOwnership";
 import { useRuntimeSafetyCheck } from "../../utils/runtimeSafety";
@@ -40,8 +40,8 @@ interface RecoveryScreenProps {
   onRetry: () => void;
 }
 
-function RecoveryScreen({ reason, onRetry }: RecoveryScreenProps) {
-  const navigate = useNavigate();
+  function RecoveryScreen({ reason, onRetry }: RecoveryScreenProps) {
+  const [, navigate] = useLocation();
 
   const content = {
     expired: {
@@ -202,12 +202,18 @@ function groupSlotsByDay(slots: AvailableSlot[]): Record<string, AvailableSlot[]
   }, {});
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function SlotSelectionPage() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const specialistId = searchParams.get("specialistId");
+  const [, navigate] = useLocation();
+
+  const specialistId =
+    new URLSearchParams(window.location.search).get("specialistId");
+
+  const { session, selectSlot, advancePhase } = useConsultationBooking();export default function 
+SlotSelectionPage() {
+  const [, navigate] = useLocation();
+
+  const specialistId =
+    new URLSearchParams(window.location.search).get("specialistId");
 
   const { session, selectSlot, advancePhase } = useConsultationBooking();
 

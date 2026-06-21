@@ -46,7 +46,7 @@ BEGIN
          lifecycle_version,
          reschedule_count,
          ownership_token,
-         rescheduled_at
+         last_rescheduled_at
   INTO   v_consultation
   FROM   consultations
   WHERE  id = p_consultation_id
@@ -108,7 +108,7 @@ BEGIN
   -- ----------------------------------------------------------------
   -- 6. Cooldown window enforcement.
   -- ----------------------------------------------------------------
-  v_last_reschedule_at := v_consultation.rescheduled_at;
+  v_last_reschedule_at := v_consultation.last_rescheduled_at;
   IF v_last_reschedule_at IS NOT NULL
     AND v_last_reschedule_at > (NOW() - (v_cooldown_hours || ' hours')::INTERVAL)
   THEN
@@ -125,7 +125,7 @@ BEGIN
   -- ----------------------------------------------------------------
   SELECT id, status, consultation_id
   INTO   v_new_slot
-  FROM   slots
+  FROM   available_slots
   WHERE  id = p_new_slot_id
   FOR UPDATE;  -- prevents concurrent races on same slot
 
@@ -150,7 +150,7 @@ BEGIN
   -- ----------------------------------------------------------------
   SELECT id, status
   INTO   v_old_slot
-  FROM   slots
+  FROM   available_slots
   WHERE  id = p_old_slot_id
   FOR UPDATE;
 
@@ -168,14 +168,14 @@ BEGIN
   -- ----------------------------------------------------------------
 
   -- 9a. Reserve new slot.
-  UPDATE slots
+  UPDATE available_slots
   SET    status          = 'RESERVED',
          consultation_id = p_consultation_id,
          updated_at      = NOW()
   WHERE  id = p_new_slot_id;
 
   -- 9b. Release old slot.
-  UPDATE slots
+  UPDATE available_slots
   SET    status          = 'AVAILABLE',
          consultation_id = NULL,
          updated_at      = NOW()
@@ -189,7 +189,7 @@ BEGIN
   SET    slot_id           = p_new_slot_id,
          lifecycle_version = v_new_lifecycle_version,
          reschedule_count  = v_consultation.reschedule_count + 1,
-         rescheduled_at    = NOW(),
+         last_rescheduled_at    = NOW(),
          updated_at        = NOW()
   WHERE  id = p_consultation_id;
 
@@ -203,7 +203,7 @@ BEGIN
     'old_slot_id',           p_old_slot_id,
     'new_lifecycle_version', v_new_lifecycle_version,
     'new_reschedule_count',  v_consultation.reschedule_count + 1,
-    'rescheduled_at',        NOW()::TEXT
+    'last_rescheduled_at',        NOW()::TEXT
   );
 
 EXCEPTION

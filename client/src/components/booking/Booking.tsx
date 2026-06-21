@@ -1,4 +1,4 @@
-/*
+  /*
  * تشخيصي — Booking MVP Page
  * Editorial Healthcare style — Arabic-first
  * Full 4-step booking flow: Service → Specialist → Date/Time → Confirmation
@@ -7,10 +7,15 @@
  * Static MVP — no backend required, realistic mock data
  */
 
+import Step3Clean from "./Step3.clean";
+import { useSupabaseAuth } from "@/context/AuthContext";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { markScreeningBookedAfterResult } from "@/lib/screeningAnalytics";
 import { saveBookingRequest } from "@/lib/bookingRequests";
+import { ConsultationRepository } from "@/repositories/ConsultationRepository";
+import { SlotReservationRepository } from "@/repositories/SlotReservationRepository";
+import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import {
@@ -39,6 +44,10 @@ import {
   Check,
   Info,
 } from "lucide-react";
+import {
+  AvailabilityRepository,
+  type AvailableSlotRecord
+} from "@/repositories/AvailabilityRepository";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -283,20 +292,6 @@ function generateDates() {
   return dates;
 }
 
-const DATES = generateDates();
-
-const TIME_SLOTS = [
-  { id: "t1", time: "٩:٠٠ صباحاً", available: true },
-  { id: "t2", time: "١٠:٠٠ صباحاً", available: false },
-  { id: "t3", time: "١١:٠٠ صباحاً", available: true },
-  { id: "t4", time: "١:٠٠ مساءً", available: true },
-  { id: "t5", time: "٢:٠٠ مساءً", available: false },
-  { id: "t6", time: "٣:٠٠ مساءً", available: true },
-  { id: "t7", time: "٤:٠٠ مساءً", available: true },
-  { id: "t8", time: "٥:٠٠ مساءً", available: true },
-  { id: "t9", time: "٦:٠٠ مساءً", available: false },
-  { id: "t10", time: "٧:٠٠ مساءً", available: true },
-];
 
 const FAQS = [
   {
@@ -511,20 +506,44 @@ function Step1({ booking, setBooking }: { booking: BookingState; setBooking: Rea
 }
 
 // ─── Step 2: Specialist Selection ─────────────────────────────────────────────
-function Step2({
+  function Step2({
   booking,
   setBooking,
   preselectedSpecialist,
   isAutoService,
+  dbSpecialists,
 }: {
   booking: BookingState;
   setBooking: React.Dispatch<React.SetStateAction<BookingState>>;
   preselectedSpecialist: Specialist | null;
   isAutoService: boolean;
+  dbSpecialists: any[];
 }) {
   const [showAll, setShowAll] = useState(false);
   const hasPreselected = preselectedSpecialist !== null && !showAll;
-  const specialistsToShow = hasPreselected ? [preselectedSpecialist!] : SPECIALISTS;
+  const specialists = dbSpecialists.map((s) => ({
+  id: s.id,
+  name: s.display_name,
+  title: s.title_ar,
+  specialty: Array.isArray(s.specializations)
+    ? s.specializations.join(" - ")
+    : "",
+  bio: s.title_ar,
+  experience: `${s.years_experience} سنوات خبرة`,
+  languages: s.languages_spoken ?? [],
+  qualifications: [],
+  focus: s.specializations ?? [],
+  rating: 5,
+  sessions: 0,
+  avatar: "",
+  avatarBg: "from-blue-400 to-blue-600",
+  initials: s.avatar_initials ?? "؟",
+  available: "متاح للحجز",
+}));
+  const specialistsToShow =
+  hasPreselected
+    ? [preselectedSpecialist!]
+    : specialists;
   return (
     <div>
       <div className="text-center mb-8">
@@ -652,7 +671,7 @@ function Step2({
 
                   {/* Focus tags */}
                   <div className="flex flex-wrap gap-1.5 mt-3">
-                    {sp.focus.map((f) => (
+                    {sp.focus.map((f: string) => (
                       <span
                         key={f}
                         className="text-xs px-2.5 py-0.5 rounded-full font-medium"
@@ -738,7 +757,16 @@ function Step2({
 }
 
 // ─── Step 3: Date & Time Selection ────────────────────────────────────────────
-function Step3({ booking, setBooking }: { booking: BookingState; setBooking: React.Dispatch<React.SetStateAction<BookingState>> }) {
+ 
+ function Step3Legacy({
+  booking,
+  setBooking,
+  availableSlots,
+}: {
+  booking: BookingState;
+  setBooking: React.Dispatch<React.SetStateAction<BookingState>>;
+  availableSlots: AvailableSlotRecord[];
+}) {
   const [showForm, setShowForm] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
 
@@ -761,7 +789,21 @@ function Step3({ booking, setBooking }: { booking: BookingState; setBooking: Rea
 
   const isUserInfoComplete = isValidName && isValidEmail && isValidSaudiPhone;
 
+  console.log("STEP3 AVAILABLE SLOTS", availableSlots);
+
   const canProceed = !!booking.date && !!booking.time && isUserInfoComplete;
+
+  const realSlots = availableSlots
+  .filter((slot) => slot.status === "AVAILABLE")
+  .map((slot) => ({
+    id: slot.id,
+    date: new Date(slot.start_time).toISOString().split("T")[0],
+    time: new Date(slot.start_time).toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    available: true,
+  }));
 
   return (
     <div>
@@ -788,36 +830,23 @@ function Step3({ booking, setBooking }: { booking: BookingState; setBooking: Rea
             اختر التاريخ
           </h3>
           <div className="grid grid-cols-2 gap-2">
-            {DATES.map((d) => {
-              const selected = booking.date === d.date;
-              return (
-                <button
-                  key={d.date}
-                  onClick={() => setBooking((b) => ({ ...b, date: d.date, time: null }))}
-                  className="p-3 rounded-xl border-2 text-center transition-all duration-150 hover:border-blue-300"
-                  style={{
-                    background: selected ? "#DFF3F1" : "white",
-                    borderColor: selected ? "#1E4E8C" : "#D8E8E7",
-                  }}
-                >
-                  <div
-                    className="text-xs text-slate-400 mb-0.5"
-                    style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
-                  >
-                    {d.day}
-                  </div>
-                  <div
-                    className="text-sm font-bold"
-                    style={{
-                      color: selected ? "#1E4E8C" : "#243B53",
-                      fontFamily: "'Cairo', sans-serif",
-                    }}
-                  >
-                    {d.label}
-                  </div>
-                </button>
-              );
-            })}
+            {uniqueDates.map((date) => (
+             <button
+             key={date}
+             onClick={() => {
+            setBooking((b) => ({ ...b, date, time: null }));
+          }}
+      className="p-3 rounded-xl border-2 text-center"
+      style={{
+      background: booking.date === date ? "#DFF3F1" : "white",
+      borderColor: "#1E4E8C",
+    }}
+  >
+    <div className="text-sm font-bold">
+      {date}
+    </div>
+  </button>
+))}
           </div>
         </div>
 
@@ -839,7 +868,7 @@ function Step3({ booking, setBooking }: { booking: BookingState; setBooking: Rea
             )}
           </h3>
           <div className="grid grid-cols-2 gap-2">
-            {TIME_SLOTS.map((slot) => {
+            {realSlots.map((slot) => {
               const selected = booking.time === slot.id;
               return (
                 <button
@@ -1691,10 +1720,15 @@ function getScreeningResultContext(
 
 // ─── Main Booking Page ────────────────────────────────────────────────────────
 export default function Booking() {
+  const { user, loading: authLoading } = useSupabaseAuth();
   const [confirmed, setConfirmed] = useState(false);
   const [preselectedSpecialist, setPreselectedSpecialist] = useState<Specialist | null>(null);
   // Tracks whether service was auto-selected from URL/result context (not manual Step 1)
   const [isAutoService, setIsAutoService] = useState(false);
+  const [dbSpecialists, setDbSpecialists] = useState<any[]>([]);
+  const [loadingSpecialists, setLoadingSpecialists] = useState(true);
+  const [availableSlots, setAvailableSlots] = useState<AvailableSlotRecord[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [booking, setBooking] = useState<BookingState>({
     step: 1,
     service: null,
@@ -1706,6 +1740,61 @@ export default function Booking() {
     phone: "",
     notes: "",
   });
+  useEffect(() => {
+  let mounted = true;
+
+    AvailabilityRepository.getAvailableSpecialists()
+    .then((data) => {
+      console.log("SPECIALISTS FROM DB", data);
+
+      if (mounted) {
+        setDbSpecialists(data);
+      }
+    })
+    .catch((err) => {
+      console.error("Failed to load specialists", err);
+    })
+    .finally(() => {
+      if (mounted) {
+        setLoadingSpecialists(false);
+      }
+    });
+
+  return () => {
+    mounted = false;
+  };
+}, []);
+
+ useEffect(() => {
+  console.log("AUTH USER", user);
+}, [user]);
+   
+ useEffect(() => {
+  console.log("SELECTED SPECIALIST", booking.specialist);
+  console.log("SPECIALIST ID", booking.specialist?.id);
+
+  if (!booking.specialist?.id) {
+    setAvailableSlots([]);
+    return;
+  }
+
+  setLoadingSlots(true);
+
+  AvailabilityRepository.getAvailableSlots(
+    booking.specialist.id
+  )
+    .then((slots) => {
+      console.log("AVAILABLE SLOTS", slots);
+      setAvailableSlots(slots);
+    })
+    .catch((err) => {
+      console.error("AVAILABLE SLOTS ERROR", err);
+      setAvailableSlots([]);
+    })
+    .finally(() => {
+      setLoadingSlots(false);
+    });
+}, [booking.specialist]);
 
   // Read specialistId from URL query params and preselect specialist
   useEffect(() => {
@@ -2016,8 +2105,22 @@ export default function Booking() {
                   style={{ background: "white", boxShadow: "0 4px 24px rgba(15,23,42,0.06)", border: "1px solid #D8E8E7" }}
                 >
                   {booking.step === 1 && <Step1 booking={booking} setBooking={setBooking} />}
-                  {booking.step === 2 && <Step2 booking={booking} setBooking={setBooking} preselectedSpecialist={preselectedSpecialist} isAutoService={isAutoService} />}
-                  {booking.step === 3 && <Step3 booking={booking} setBooking={setBooking} />}
+                  {booking.step === 2 && (
+                    <Step2
+                      booking={booking}
+                      setBooking={setBooking}
+                      preselectedSpecialist={preselectedSpecialist}
+                      isAutoService={isAutoService}
+                      dbSpecialists={dbSpecialists}
+                    />
+                   )}
+                  {booking.step === 3 && (
+                    <Step3Clean
+                      booking={booking}
+                      setBooking={setBooking}
+                      availableSlots={availableSlots}
+                   />
+                 )}
                   {booking.step === 4 && (
                     <Step4
                       booking={booking}

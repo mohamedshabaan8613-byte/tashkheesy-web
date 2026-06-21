@@ -26,16 +26,26 @@ sessions
  *   useBookingSessionHydration() — يتحقق من صلاحية الـ phase
  */
 
-import { useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useMemo, useEffect, useState } from "react";
+import { useLocation } from "wouter";
+
 import { useConsultationBooking } from "../../contexts/ConsultationBookingContext";
 import { useBookingOwnershipGuard } from "../../utils/bookingOwnership";
 import { useRuntimeSafetyCheck } from "../../utils/runtimeSafety";
 import { useBookingSessionHydration } from "../../hooks/useBookingSessionHydration";
+
 import {
   resolveAvailableSpecialists,
 } from "../../utils/specialistAvailability";
-import type { SpecialistProfile } from "../../types/specialistAvailabilityTypes";
+
+import type {
+  SpecialistProfile,
+} from "../../types/specialistAvailabilityTypes";
+
+import {
+  AvailabilityRepository,
+  type SpecialistRecord,
+} from "../../repositories/AvailabilityRepository";
 
 // ─── Recovery Screen ─────────────────────────────────────────────────────────
 // inline — لا يُنقل خارج هذا الملف حتى Sprint 3.3
@@ -46,7 +56,8 @@ interface RecoveryScreenProps {
 }
 
 function RecoveryScreen({ reason, onRetry }: RecoveryScreenProps) {
-  const navigate = useNavigate();
+  const { session, selectSpecialist, advancePhase } = useConsultationBooking();const [, navigate] = 
+useLocation();
 
   const content = {
     expired: {
@@ -214,7 +225,7 @@ function SpecialistCard({ specialist, isRecommended, onSelect }: SpecialistCardP
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
 function EmptySpecialistsState() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   return (
     <div className="text-center py-16 px-4 space-y-4">
       <div className="w-14 h-14 mx-auto rounded-full bg-muted flex items-center justify-center">
@@ -236,9 +247,33 @@ function EmptySpecialistsState() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function SpecialistSelectionPage() {
-  const navigate = useNavigate();
+  export default function 
+  SpecialistSelectionPage() {
+  const [, navigate] = useLocation();
   const { session, selectSpecialist, advancePhase } = useConsultationBooking();
+
+  const [dbSpecialists, setDbSpecialists] = useState<any[]>([]);
+  const [loadingSpecialists, setLoadingSpecialists] = useState(true);
+
+useEffect(() => {
+  let mounted = true;
+
+  AvailabilityRepository.getAvailableSpecialists()
+    .then((data) => {
+      if (mounted) {
+        setDbSpecialists(data);
+      }
+    })
+    .finally(() => {
+      if (mounted) {
+        setLoadingSpecialists(false);
+      }
+    });
+
+  return () => {
+    mounted = false;
+  };
+}, []);
 
   // ── Guard 1: Ownership ───────────────────────────────────────────────
   // GUARD_HOOK_BOUNDARY:
@@ -264,12 +299,7 @@ useRuntimeSafetyCheck(
   const hydration = useBookingSessionHydration(["CREATED", "SPECIALIST_SELECTION"]);
 
   // ── Availability Data ────────────────────────────────────────────────
-  const availabilityResult = useMemo(() => {
-    return resolveAvailableSpecialists({
-      entryPoint: session?.entryPoint ?? "direct_navigation",
-      recommendedSpecialistId: session?.specialistRecommendation?.specialistId,
-    });
-  }, [session]);
+  const specialists = dbSpecialists;
 
   // ── Select Handler ───────────────────────────────────────────────────
   const handleSelectSpecialist = useCallback(
@@ -343,23 +373,20 @@ useRuntimeSafetyCheck(
         </div>
 
         {/* Specialists list */}
-        {availabilityResult.status === "empty" || availabilityResult.specialists.length === 0 ? (
-          <EmptySpecialistsState />
-        ) : (
-          <div className="space-y-4">
-            {availabilityResult.specialists.map((specialist) => (
-              <SpecialistCard
-                key={specialist.specialistId}
-                specialist={specialist}
-                isRecommended={
-                  specialist.specialistId === availabilityResult.recommendedSpecialistId
-                }
-                onSelect={handleSelectSpecialist}
-              />
-            ))}
-          </div>
-        )}
-
+        {specialists.length === 0 ? (
+  <EmptySpecialistsState />
+) : (
+  <div className="space-y-4">
+    {specialists.map((specialist) => (
+      <SpecialistCard
+        key={specialist.id}
+        specialist={specialist}
+        isRecommended={false}
+        onSelect={handleSelectSpecialist}
+      />
+    ))}
+  </div>
+)}
         {/* Session info footer */}
         {session && (
           <p className="text-center text-xs text-muted-foreground pb-4">
@@ -372,5 +399,3 @@ useRuntimeSafetyCheck(
   );
 }
 
-// ─── Missing import fix ───────────────────────────────────────────────────────
-import { useState } from "react";
