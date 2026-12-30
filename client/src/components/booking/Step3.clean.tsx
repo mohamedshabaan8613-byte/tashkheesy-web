@@ -119,12 +119,12 @@ export default function Step3Clean({
               onClick={() =>
                 setBooking((b: any) => ({
                   ...b,
-                  time: s.time,
+                  time: s.id,
                 }))
               }
               className="p-3 border rounded"
               style={{
-                background: booking.time === s.time ? "#DFF3F1" : "white",
+                background: booking.time === s.id ? "#DFF3F1" : "white",
               }}
             >
               {s.time}

@@ -325,6 +325,16 @@ function formatSlotDate(date: string | null): string {
   });
 }
 
+// Same formatting as the time buttons in Step3Clean.
+function formatSlotTime(slots: AvailableSlotRecord[], slotId: string | null): string {
+  const slot = slots.find((s) => s.id === slotId);
+  if (!slot) return "";
+  return new Date(slot.start_time).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function AnimatedSection({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -1117,7 +1127,9 @@ function Step4({
   onConfirm,
   isSubmitting,
   submitError,
+  slotTimeLabel,
 }: {
+  slotTimeLabel: string;
   booking: BookingState;
   setBooking: React.Dispatch<React.SetStateAction<BookingState>>;
   onConfirm: () => Promise<void>;
@@ -1125,8 +1137,8 @@ function Step4({
   submitError: string | null;
 }) {
   const [agreed, setAgreed] = useState(false);
-  // booking.date / booking.time are set by Step3Clean: "YYYY-MM-DD" and "HH:MM"
-  const timeLabel = booking.time || "";
+  // Step3Clean sets booking.date ("YYYY-MM-DD") and booking.time (the slot id)
+  const timeLabel = slotTimeLabel;
   const dateLabel = formatSlotDate(booking.date);
 
   return (
@@ -1339,9 +1351,9 @@ function Step4({
 }
 
 // ─── Confirmation Screen ──────────────────────────────────────────────────────
-function ConfirmationScreen({ booking }: { booking: BookingState }) {
-  // booking.date / booking.time are set by Step3Clean: "YYYY-MM-DD" and "HH:MM"
-  const timeLabel = booking.time || "";
+function ConfirmationScreen({ booking, slotTimeLabel }: { booking: BookingState; slotTimeLabel: string }) {
+  // Step3Clean sets booking.date ("YYYY-MM-DD") and booking.time (the slot id)
+  const timeLabel = slotTimeLabel;
   const dateLabel = formatSlotDate(booking.date);
   // رقم مرجعي ثابت يُولَّد مرة واحدة عند mount — لا يتغيّر عند إعادة الرسم
   const [bookingRef] = useState(() => {
@@ -1871,7 +1883,7 @@ export default function Booking() {
 
     // 3. Build payload
     const params = new URLSearchParams(window.location.search);
-    const timeLabel = booking.time || "";
+    const timeLabel = formatSlotTime(availableSlots, booking.time);
 
     // ─── Screening result context (safe — never crashes if missing) ────────────────
     const urlSessionId = params.get("sessionId") || null;
@@ -2218,6 +2230,7 @@ export default function Booking() {
                       onConfirm={handleConfirm}
                       isSubmitting={isSubmitting}
                       submitError={submitError}
+                      slotTimeLabel={formatSlotTime(availableSlots, booking.time)}
                     />
                   )}
                 </div>
@@ -2229,7 +2242,7 @@ export default function Booking() {
                 className="rounded-3xl p-6 sm:p-10"
                 style={{ background: "white", boxShadow: "0 4px 24px rgba(15,23,42,0.06)", border: "1px solid #D8E8E7" }}
               >
-                <ConfirmationScreen booking={booking} />
+                <ConfirmationScreen booking={booking} slotTimeLabel={formatSlotTime(availableSlots, booking.time)} />
               </div>
             </AnimatedSection>
           )}
