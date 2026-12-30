@@ -150,13 +150,13 @@ const SERVICES: ServiceType[] = [
   },
 ];
 
-// المتخصصة الوحيدة حالياً. لا تُضف تقييماً أو خبرة أو مؤهلات قبل التأكد منها.
+// المتخصصون الحاليون. لا تُضف تقييماً أو خبرة أو مؤهلات قبل التأكد منها.
 const SPECIALISTS: Specialist[] = [
   {
     id: "sp1",
     name: "د. ليلى الشريف",
-    title: "أخصائية صعوبات التعلم",
-    specialty: "صعوبات التعلم",
+    title: "دكتوراه في صعوبات التعلم وفرط الحركة وتشتت الانتباه",
+    specialty: "صعوبات التعلم وفرط الحركة وتشتت الانتباه",
     bio: "",
     experience: "",
     languages: [],
@@ -167,6 +167,57 @@ const SPECIALISTS: Specialist[] = [
     avatar: "",
     avatarBg: "from-blue-400 to-blue-600",
     initials: "لش",
+    available: "",
+  },
+  {
+    id: "sp2",
+    name: "د. هيا باحشوان",
+    title: "دكتوراه في صعوبات التعلم",
+    specialty: "صعوبات التعلم",
+    bio: "",
+    experience: "",
+    languages: [],
+    qualifications: [],
+    focus: [],
+    rating: 0,
+    sessions: 0,
+    avatar: "",
+    avatarBg: "from-blue-400 to-blue-600",
+    initials: "هب",
+    available: "",
+  },
+  {
+    id: "sp3",
+    name: "د. محمد العيدي",
+    title: "أخصائي صعوبات التعلم",
+    specialty: "صعوبات التعلم",
+    bio: "",
+    experience: "",
+    languages: [],
+    qualifications: [],
+    focus: [],
+    rating: 0,
+    sessions: 0,
+    avatar: "",
+    avatarBg: "from-blue-400 to-blue-600",
+    initials: "مع",
+    available: "",
+  },
+  {
+    id: "sp4",
+    name: "د. منار سليمان",
+    title: "دكتوراه في فرط الحركة وتشتت الانتباه",
+    specialty: "فرط الحركة وتشتت الانتباه",
+    bio: "",
+    experience: "",
+    languages: [],
+    qualifications: [],
+    focus: [],
+    rating: 0,
+    sessions: 0,
+    avatar: "",
+    avatarBg: "from-blue-400 to-blue-600",
+    initials: "مس",
     available: "",
   },
 ];
@@ -180,8 +231,8 @@ function generateDates() {
   while (count < 10) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
-    if (d.getDay() !== 5) {
-      // skip Friday
+    if (d.getDay() !== 5 && d.getDay() !== 6) {
+      // Sunday to Thursday only
       const dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
       const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
       dates.push({
@@ -198,18 +249,31 @@ function generateDates() {
 
 const DATES = generateDates();
 
-const TIME_SLOTS = [
-  { id: "t1", time: "٩:٠٠ صباحاً", available: true },
-  { id: "t2", time: "١٠:٠٠ صباحاً", available: false },
-  { id: "t3", time: "١١:٠٠ صباحاً", available: true },
-  { id: "t4", time: "١:٠٠ مساءً", available: true },
-  { id: "t5", time: "٢:٠٠ مساءً", available: false },
-  { id: "t6", time: "٣:٠٠ مساءً", available: true },
-  { id: "t7", time: "٤:٠٠ مساءً", available: true },
-  { id: "t8", time: "٥:٠٠ مساءً", available: true },
-  { id: "t9", time: "٦:٠٠ مساءً", available: false },
-  { id: "t10", time: "٧:٠٠ مساءً", available: true },
-];
+// ساعات العمل بتوقيت السعودية (الأحد إلى الخميس): [بداية الدوام، نهايته]. د. منار: ساعات مؤقتة حتى تُحدَّد.
+const WORK_HOURS: Record<string, [number, number]> = {
+  sp1: [16, 21], // د. ليلى الشريف
+  sp2: [10, 16], // د. هيا باحشوان
+  sp3: [10, 20], // د. محمد العيدي
+  sp4: [10, 19], // د. منار سليمان
+};
+
+const hourLabel = (h: number) => {
+  const ar = (h > 12 ? h - 12 : h).toLocaleString("ar-EG");
+  return `${ar}:٠٠ ${h < 12 ? "صباحاً" : h === 12 ? "ظهراً" : "مساءً"}`;
+};
+
+const TIME_SLOTS = Array.from({ length: 11 }, (_, i) => i + 10).map((hour) => ({
+  id: `h${hour}`,
+  hour,
+  time: hourLabel(hour),
+  available: true,
+}));
+
+// جلسة كل ساعة داخل دوام المتخصص
+const slotsFor = (specialistId?: string) => {
+  const [start, end] = WORK_HOURS[specialistId ?? ""] ?? [0, 0];
+  return TIME_SLOTS.filter((t) => t.hour >= start && t.hour < end);
+};
 
 const FAQS = [
   {
@@ -445,12 +509,12 @@ function Step2({
           className="text-2xl sm:text-3xl font-black text-slate-900 mb-3"
           style={{ fontFamily: "'Cairo', sans-serif", fontWeight: 900 }}
         >
-          {hasPreselected ? "المتخصصة المقترحة" : "اختر متخصصك"}
+          {hasPreselected ? "المتخصص المقترح" : "اختر متخصصك"}
         </h2>
         <p className="text-slate-500 text-base" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
           {hasPreselected
-            ? "هذه هي المتخصصة المتاحة حالياً للحجز"
-            : "المتخصصة المتاحة حالياً للحجز"}
+            ? "المتخصص الذي اخترته"
+            : "اختر من المتخصصين المتاحين للحجز"}
         </p>
       </div>
 
@@ -483,7 +547,7 @@ function Step2({
           return (
             <button
               key={sp.id}
-              onClick={() => setBooking((b) => ({ ...b, specialist: sp }))}
+              onClick={() => setBooking((b) => ({ ...b, specialist: sp, time: b.specialist?.id === sp.id ? b.time : null }))}
               className="w-full text-right rounded-2xl p-5 border-2 transition-all duration-200 hover:shadow-md"
               style={{
                 background: selected ? "#DFF3F1" : "white",
@@ -710,7 +774,7 @@ function Step3({ booking, setBooking }: { booking: BookingState; setBooking: Rea
             )}
           </h3>
           <div className="grid grid-cols-2 gap-2">
-            {TIME_SLOTS.map((slot) => {
+            {slotsFor(booking.specialist?.id).map((slot) => {
               const selected = booking.time === slot.id;
               return (
                 <button
@@ -1825,7 +1889,7 @@ export default function Booking() {
                   backgroundClip: "text",
                 }}
               >
-                متخصصة صعوبات التعلم
+                متخصص في صعوبات التعلم
               </span>
             </h1>
 
