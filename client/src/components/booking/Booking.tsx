@@ -502,12 +502,12 @@ function Step1({ booking, setBooking }: { booking: BookingState; setBooking: Rea
           className="text-2xl sm:text-3xl font-black text-slate-900 mb-3"
           style={{ fontFamily: "'Cairo', sans-serif", fontWeight: 900 }}
         >
-          {hasPreselected ? "المتخصصة المقترحة" : "اختر متخصصك"}
+          {hasPreselected ? "المتخصص المقترح" : "اختر متخصصك"}
         </h2>
         <p className="text-slate-500 text-base" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
           {hasPreselected
-            ? "هذه هي المتخصصة المتاحة حالياً للحجز"
-            : "المتخصصة المتاحة حالياً للحجز"}
+            ? "المتخصص الذي اخترته"
+            : "اختر من المتخصصين المتاحين للحجز"}
         </p>
       </div>
 
@@ -1710,9 +1710,10 @@ export default function Booking({ contextBanner }: { contextBanner?: ReactNode; 
     const params = new URLSearchParams(window.location.search);
     const specialistId = params.get("specialistId");
     if (specialistId && !preselectedRef.current && dbSpecialists.length > 0) {
-      const match =
-        dbSpecialists.find((s) => s.id === specialistId) ??
-        (dbSpecialists.length === 1 ? dbSpecialists[0] : null);
+      // The screening list uses its own ids, so match the database row by name
+      const match = dbSpecialists.find(
+        (s) => s.id === specialistId || s.display_name === params.get("specialist")
+      );
       const found = match ? toSpecialist(match) : null;
       if (found) {
         preselectedRef.current = true;
@@ -2054,7 +2055,7 @@ export default function Booking({ contextBanner }: { contextBanner?: ReactNode; 
                   backgroundClip: "text",
                 }}
               >
-                متخصصة صعوبات التعلم
+                متخصص في صعوبات التعلم
               </span>
             </h1>
 

@@ -31,13 +31,43 @@ import {
 } from "lucide-react";
 
 // ─── بيانات المتخصصين ─────────────────────────────────────────────────────────
-// المتخصصة الوحيدة حالياً لكلا المسارين. لا تُضف تقييماً أو خبرة قبل التأكد منها.
+// المتخصصون الحاليون. لا تُضف تقييماً أو خبرة قبل التأكد منها. الأسماء تطابق جدول specialists.
 const SPECIALISTS = [
   {
     id: "sp1",
     name: "د. ليلى الشريف",
-    title: "أخصائية صعوبات التعلم",
+    title: "دكتوراه في صعوبات التعلم وفرط الحركة وتشتت الانتباه",
+    focus: ["صعوبات التعلم", "فرط الحركة وتشتت الانتباه"],
+    emoji: "👩‍🏫",
+    color: "#1E4E8C",
+    bg: "#DFF3F1",
+    border: "rgba(37,99,235,0.15)",
+  },
+  {
+    id: "sp2",
+    name: "د. هيا باحشوان",
+    title: "دكتوراه في صعوبات التعلم",
     focus: ["صعوبات التعلم"],
+    emoji: "👩‍🏫",
+    color: "#1E4E8C",
+    bg: "#DFF3F1",
+    border: "rgba(37,99,235,0.15)",
+  },
+  {
+    id: "sp3",
+    name: "د. محمد العيدي",
+    title: "أخصائي صعوبات التعلم",
+    focus: ["صعوبات التعلم"],
+    emoji: "👨‍🏫",
+    color: "#1E4E8C",
+    bg: "#DFF3F1",
+    border: "rgba(37,99,235,0.15)",
+  },
+  {
+    id: "sp4",
+    name: "د. منار سليمان",
+    title: "دكتوراه في فرط الحركة وتشتت الانتباه",
+    focus: ["فرط الحركة وتشتت الانتباه"],
     emoji: "👩‍🏫",
     color: "#1E4E8C",
     bg: "#DFF3F1",
@@ -55,7 +85,8 @@ export default function SpecialistsMatch() {
   const childName  = searchParams.get("childName")  ?? "";
   const sessionId  = searchParams.get("sessionId")  ?? "";
 
-  const specialists = SPECIALISTS;
+  const wanted = pathType === "adhd" ? "فرط الحركة وتشتت الانتباه" : "صعوبات التعلم";
+  const specialists = SPECIALISTS.filter((s) => s.focus.includes(wanted));
   const pathLabel   = pathType === "adhd"
     ? "فرط الحركة وتشتت الانتباه"
     : "صعوبات التعلم";
@@ -159,8 +190,8 @@ export default function SpecialistsMatch() {
               style={{ fontFamily: "'Cairo', sans-serif", fontWeight: 900, lineHeight: 1.3 }}
             >
               {childName
-                ? <>متخصصة مناسبة لمناقشة نتيجة <span style={{ color: "#1E4E8C" }}>{childName}</span></>
-                : <>متخصصة مناسبة لمناقشة نتيجتك</>
+                ? <>متخصص مناسب لمناقشة نتيجة <span style={{ color: "#1E4E8C" }}>{childName}</span></>
+                : <>متخصص مناسب لمناقشة نتيجتك</>
               }
             </h1>
             <p
@@ -168,7 +199,6 @@ export default function SpecialistsMatch() {
               style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif", lineHeight: 1.8 }}
             >
               اختر موعدًا مناسبًا لمراجعة المؤشرات والحصول على توجيه أوضح — بهدوء وبدون ضغط.
-              {pathType === "adhd" && " المتاحة حالياً أخصائية صعوبات تعلم."}
             </p>
           </div>
 
