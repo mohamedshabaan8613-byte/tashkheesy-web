@@ -143,7 +143,7 @@ function ChooseChildPathWrapper() {
 
 // ─── Wrapper Components للصفحات الحساسة بدون Params ─────────────────────────
 // /team is hidden until it lists real specialists (components/Team.tsx is kept).
-function TeamHidden() {
+function NotFoundNoIndex() {
   return <SensitiveNoIndex><NotFound /></SensitiveNoIndex>;
 }
 
@@ -216,7 +216,7 @@ function Router() {
         <Route path="/"              component={Home} />
         <Route path="/services"      component={Services} />
         <Route path="/pricing"       component={Pricing} />
-        <Route path="/team"          component={TeamHidden} />
+        <Route path="/team"          component={NotFoundNoIndex} />
         <Route path="/knowledge"     component={Knowledge} />
         <Route path="/contact"       component={Contact} />
         <Route path="/privacy"       component={Privacy} />
@@ -285,8 +285,8 @@ function Router() {
         />
 
         {/* ─── صفحة 404 ─────────────────────────────────────────────────── */}
-        <Route path="/404" component={NotFound} />
-        <Route component={NotFound} />
+        <Route path="/404" component={NotFoundNoIndex} />
+        <Route component={NotFoundNoIndex} />
       </Switch>
     </Suspense>
   );

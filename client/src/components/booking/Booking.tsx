@@ -236,7 +236,7 @@ function generateDates() {
       const dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
       const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
       dates.push({
-        date: d.toISOString().split("T")[0],
+        date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
         label: `${d.getDate()} ${monthNames[d.getMonth()]}`,
         day: dayNames[d.getDay()],
       });
@@ -1740,6 +1740,21 @@ export default function Booking() {
       created_at: new Date().toISOString(),
     };
 
+    // Email notice (third party): contact and appointment only.
+    // No child or screening data, no URL parameters.
+    const externalNotice = {
+      full_name: payload.full_name,
+      email: payload.email,
+      phone: payload.phone,
+      notes: payload.notes,
+      service_title: payload.service_title,
+      service_price: payload.service_price,
+      specialist_name: payload.specialist_name,
+      selected_date: payload.selected_date,
+      selected_time_label: payload.selected_time_label,
+      created_at: payload.created_at,
+    };
+
     // 4. Submit
     setIsSubmitting(true);
     setSubmitError(null);
@@ -1747,7 +1762,7 @@ export default function Booking() {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(externalNotice),
       });
       if (!res.ok) {
         let msg = "تعذّر إرسال طلب الحجز حالياً. يرجى المحاولة مرة أخرى أو التواصل معنا عبر واتساب.";
