@@ -267,10 +267,10 @@ export default function FounderStory() {
                   className="text-sm text-slate-400 text-center sm:text-right"
                   style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
                 >
-                  هل تلاحظ مؤشرات لدى طفلك أو طالبك؟ شاهد كيف تبدو نتائج الفحص قبل أن تبدأ.
+                  هل تلاحظ مؤشرات لدى طفلك أو طالبك؟ ابدأ بفحص أولي مجاني.
                 </p>
                 <a
-                  href="/result-demo"
+                  href="/start"
                   className="group flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex-shrink-0"
                   style={{
                     color: "#94a3b8",
@@ -289,7 +289,7 @@ export default function FounderStory() {
                     (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.04)";
                   }}
                 >
-                  ✨ شاهد نموذج النتائج
+                  ✨ ابدأ الفحص
                 </a>
               </div>
             </div>

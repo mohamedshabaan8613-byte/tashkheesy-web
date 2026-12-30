@@ -30,7 +30,7 @@ export const SEO = {
   CONTACT: {
     EMAIL: "support@tashkheesy.com",
     PRIVACY_EMAIL: "privacy@tashkheesy.com",
-    WHATSAPP: "+966500000000",
+    WHATSAPP: "+966534823022",
   },
 
   /** بيانات الموقع الجغرافي */
