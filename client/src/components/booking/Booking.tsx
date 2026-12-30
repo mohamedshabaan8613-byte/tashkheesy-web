@@ -20,11 +20,8 @@ import {
   Calendar,
   Clock,
   User,
-  Star,
   Shield,
   MessageCircle,
-  Award,
-  Languages,
   ChevronDown,
   ChevronUp,
   ChevronRight,
@@ -153,108 +150,24 @@ const SERVICES: ServiceType[] = [
   },
 ];
 
+// المتخصصة الوحيدة حالياً. لا تُضف تقييماً أو خبرة أو مؤهلات قبل التأكد منها.
 const SPECIALISTS: Specialist[] = [
   {
     id: "sp1",
-    name: "أ. سارة المنصور",
+    name: "د. ليلى الشريف",
     title: "أخصائية صعوبات التعلم",
-    specialty: "ديسلكسيا وصعوبات القراءة",
-    bio: "ماجستير تربية خاصة. متخصصة في تشخيص وعلاج صعوبات القراءة والكتابة والدسلكسيا لدى الأطفال والمراهقين.",
-    experience: "+١٢ سنة خبرة",
-    languages: ["العربية", "الإنجليزية"],
-    qualifications: ["ماجستير تربية خاصة", "شهادة CALT"],
-    focus: ["صعوبات القراءة والكتابة", "الدسلكسيا", "التدخل المبكر"],
-    rating: 4.9,
-    sessions: 1240,
+    specialty: "صعوبات التعلم",
+    bio: "",
+    experience: "",
+    languages: [],
+    qualifications: [],
+    focus: [],
+    rating: 0,
+    sessions: 0,
     avatar: "",
     avatarBg: "from-blue-400 to-blue-600",
-    initials: "سم",
-    available: "متاحة هذا الأسبوع",
-  },
-  {
-    id: "sp2",
-    name: "د. خالد العمري",
-    title: "معالج نفسي تربوي",
-    specialty: "صعوبات التعلم والقلق المدرسي",
-    bio: "دكتوراه علم نفس تربوي. خبرة واسعة في تقييم صعوبات التعلم، القلق المدرسي، والدعم الأسري.",
-    experience: "+٩ سنوات خبرة",
-    languages: ["العربية"],
-    qualifications: ["دكتوراه علم نفس تربوي"],
-    focus: ["صعوبات التعلم", "القلق المدرسي", "الدعم الأسري"],
-    rating: 4.8,
-    sessions: 890,
-    avatar: "",
-    avatarBg: "from-teal-400 to-teal-600",
-    initials: "خع",
-    available: "متاح الأسبوع القادم",
-  },
-  {
-    id: "sp3",
-    name: "أ. نورة الزهراني",
-    title: "معلمة تربية خاصة معتمدة",
-    specialty: "التدريب على القراءة والدعم الأكاديمي",
-    bio: "بكالوريوس تربية خاصة + شهادة CALT. متخصصة في التدريب على القراءة والدعم الأكاديمي ومهارات الدراسة.",
-    experience: "+٧ سنوات خبرة",
-    languages: ["العربية"],
-    qualifications: ["بكالوريوس تربية خاصة", "شهادة CALT"],
-    focus: ["التدريب على القراءة", "الدعم الأكاديمي", "مهارات الدراسة"],
-    rating: 4.7,
-    sessions: 760,
-    avatar: "",
-    avatarBg: "from-purple-400 to-purple-600",
-    initials: "نز",
-    available: "متاحة اليوم",
-  },
-  {
-    id: "sp4",
-    name: "د. فيصل الحربي",
-    title: "طبيب نفسي أطفال",
-    specialty: "ADHD وفرط الحركة — التقييم الرسمي",
-    bio: "بورد طب نفسي أطفال. متخصص في التقييم التشخيصي الرسمي لـ ADHD وفرط الحركة والدعم الدوائي.",
-    experience: "+١٥ سنة خبرة",
-    languages: ["العربية", "الإنجليزية"],
-    qualifications: ["بورد طب نفسي أطفال"],
-    focus: ["ADHD وفرط الحركة", "التقييم التشخيصي الرسمي", "الدعم الدوائي"],
-    rating: 4.9,
-    sessions: 2100,
-    avatar: "",
-    avatarBg: "from-violet-400 to-violet-600",
-    initials: "فح",
-    available: "متاح هذا الأسبوع",
-  },
-  {
-    id: "sp5",
-    name: "أ. ريم القحطاني",
-    title: "أخصائية تدريب سلوكي",
-    specialty: "إدارة السلوك والانتباه",
-    bio: "ماجستير تحليل سلوك تطبيقي (ABA). متخصصة في إدارة السلوك، مهارات الانتباه، والتنظيم الذاتي.",
-    experience: "+١٠ سنوات خبرة",
-    languages: ["العربية"],
-    qualifications: ["ماجستير تحليل سلوك تطبيقي ABA"],
-    focus: ["إدارة السلوك", "مهارات الانتباه", "التنظيم الذاتي"],
-    rating: 4.8,
-    sessions: 1100,
-    avatar: "",
-    avatarBg: "from-blue-400 to-indigo-600",
-    initials: "رق",
-    available: "متاحة هذا الأسبوع",
-  },
-  {
-    id: "sp6",
-    name: "د. منى السلمي",
-    title: "معالجة نفسية أطفال",
-    specialty: "ADHD والقلق والدعم الأسري",
-    bio: "دكتوراه علم نفس إكلينيكي. متخصصة في ADHD والقلق والدعم الأسري والمهارات الاجتماعية.",
-    experience: "+٨ سنوات خبرة",
-    languages: ["العربية", "الإنجليزية"],
-    qualifications: ["دكتوراه علم نفس إكلينيكي"],
-    focus: ["ADHD والقلق", "الدعم الأسري", "مهارات اجتماعية"],
-    rating: 4.7,
-    sessions: 830,
-    avatar: "",
-    avatarBg: "from-teal-400 to-cyan-600",
-    initials: "مس",
-    available: "متاحة الأسبوع القادم",
+    initials: "لش",
+    available: "",
   },
 ];
 
@@ -532,12 +445,12 @@ function Step2({
           className="text-2xl sm:text-3xl font-black text-slate-900 mb-3"
           style={{ fontFamily: "'Cairo', sans-serif", fontWeight: 900 }}
         >
-          {hasPreselected ? "متخصصك المقترح" : "اختر متخصصك"}
+          {hasPreselected ? "المتخصصة المقترحة" : "اختر متخصصك"}
         </h2>
         <p className="text-slate-500 text-base" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
           {hasPreselected
-            ? "بناءً على نتائج فحصك، هذا المتخصص هو الأنسب لحالتك"
-            : "جميع متخصصينا معتمدون ولديهم خبرة واسعة في مجالاتهم"}
+            ? "هذه هي المتخصصة المتاحة حالياً للحجز"
+            : "المتخصصة المتاحة حالياً للحجز"}
         </p>
       </div>
 
@@ -618,38 +531,6 @@ function Step2({
                     {sp.bio}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    {/* Rating */}
-                    <div className="flex items-center gap-1">
-                      <Star size={13} className="fill-amber-400 text-amber-400" />
-                      <span
-                        className="text-xs font-bold text-slate-700"
-                        style={{ fontFamily: "'Cairo', sans-serif" }}
-                      >
-                        {sp.rating}
-                      </span>
-                      <span className="text-xs text-slate-400" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
-                        ({sp.sessions.toLocaleString("ar-SA")} جلسة)
-                      </span>
-                    </div>
-
-                    {/* Experience */}
-                    <span
-                      className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium"
-                      style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
-                    >
-                      {sp.experience}
-                    </span>
-
-                    {/* Languages */}
-                    <div className="flex items-center gap-1">
-                      <Languages size={12} className="text-teal-500" />
-                      <span className="text-xs text-slate-500" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
-                        {sp.languages.join("، ")}
-                      </span>
-                    </div>
-                  </div>
-
                   {/* Focus tags */}
                   <div className="flex flex-wrap gap-1.5 mt-3">
                     {sp.focus.map((f) => (
@@ -667,16 +548,6 @@ function Step2({
                     ))}
                   </div>
 
-                  {/* Availability */}
-                  <div className="flex items-center gap-1.5 mt-3">
-                    <div className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
-                    <span
-                      className="text-xs text-teal-700 font-medium"
-                      style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
-                    >
-                      {sp.available}
-                    </span>
-                  </div>
                 </div>
               </div>
             </button>
@@ -1279,7 +1150,6 @@ function Step4({
       <div className="flex flex-wrap justify-center gap-6 mt-6">
         {[
           { icon: Shield, text: "سرية تامة" },
-          { icon: Award, text: "متخصصون معتمدون" },
           { icon: MessageCircle, text: "تواصل خلال 24 ساعة" },
         ].map((item, i) => {
           const Icon = item.icon;
@@ -1491,7 +1361,6 @@ function ConfirmationScreen({ booking }: { booking: BookingState }) {
       >
         {[
           { icon: Shield, text: "سرية تامة", color: "#2BBDB6" },
-          { icon: Award, text: "متخصصون معتمدون", color: "#1E4E8C" },
           { icon: MessageCircle, text: "تواصل خلال 24 ساعة", color: "#8B5CF6" },
         ].map((item, i) => {
           const Icon = item.icon;
@@ -1956,7 +1825,7 @@ export default function Booking() {
                   backgroundClip: "text",
                 }}
               >
-                متخصص معتمد
+                متخصصة صعوبات التعلم
               </span>
             </h1>
 
@@ -1971,9 +1840,8 @@ export default function Booking() {
             <div className="flex flex-wrap justify-center gap-4">
               {[
                 { icon: Shield, text: "سرية تامة" },
-                { icon: Award, text: "متخصصون معتمدون" },
                 { icon: Clock, text: "مواعيد مرنة" },
-                { icon: MessageCircle, text: "تأكيد فوري" },
+                { icon: MessageCircle, text: "تأكيد خلال 24 ساعة" },
               ].map((item, i) => {
                 const Icon = item.icon;
                 return (
