@@ -8,6 +8,7 @@
  */
 import { useState } from "react";
 import { Link } from "wouter";
+import { useSEO } from "@/hooks/useSEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import {
@@ -255,6 +256,12 @@ function FAQItem({
 
 // ─── المكوّن الرئيسي ──────────────────────────────────────────────────────────
 export default function FAQ() {
+  useSEO({
+    title: "الأسئلة الشائعة",
+    description: "إجابات عن أكثر الأسئلة شيوعاً حول صعوبات التعلم وفرط الحركة والفحص الأولي وخدمات منصة تشخيصي.",
+    canonical: "/faq",
+  });
+
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSection, setActiveSection] = useState<string | null>(null);

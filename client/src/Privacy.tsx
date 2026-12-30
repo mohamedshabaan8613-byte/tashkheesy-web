@@ -5,6 +5,7 @@
  * Palette: #F4EFE8 bg · #243B53 text · #1E4E8C accent · #2BBDB6 secondary
  */
 import { Link } from "wouter";
+import { useSEO } from "@/hooks/useSEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import {
@@ -469,6 +470,12 @@ function PrivacySection({ section }: { section: (typeof sections)[0] }) {
 
 // ─── المكوّن الرئيسي ──────────────────────────────────────────────────
 export default function Privacy() {
+  useSEO({
+    title: "سياسة الخصوصية",
+    description: "كيف تجمع منصة تشخيصي بياناتك وتستخدمها وتحميها، وما هي حقوقك.",
+    canonical: "/privacy",
+  });
+
   return (
     <div
       className="min-h-screen"
