@@ -8,6 +8,7 @@
  */
 import { useState } from "react";
 import { Link } from "wouter";
+import { useSEO } from "@/hooks/useSEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import {
@@ -255,6 +256,12 @@ function FAQItem({
 
 // ─── المكوّن الرئيسي ──────────────────────────────────────────────────────────
 export default function FAQ() {
+  useSEO({
+    title: "الأسئلة الشائعة",
+    description: "إجابات عن أكثر الأسئلة شيوعاً حول صعوبات التعلم وفرط الحركة والفحص الأولي وخدمات منصة تشخيصي.",
+    canonical: "/faq",
+  });
+
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSection, setActiveSection] = useState<string | null>(null);
@@ -675,7 +682,7 @@ export default function FAQ() {
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <a
-                  href="https://wa.me/966500000000"
+                  href="https://wa.me/966534823022"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-sm transition-all hover:scale-105"
@@ -718,7 +725,7 @@ export default function FAQ() {
       {/* ─── Quick Links ──────────────────────────────────────────────────── */}
       <section className="pb-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
               {
                 icon: "🔍",
@@ -726,14 +733,6 @@ export default function FAQ() {
                 desc: "أجرِ فحصاً مجانياً الآن",
                 href: "/children",
                 color: "#1E4E8C",
-                bg: "#DFF3F1",
-              },
-              {
-                icon: "📋",
-                title: "شاهد نموذج النتائج",
-                desc: "كيف تبدو نتائج الفحص",
-                href: "/result-demo",
-                color: "#2BBDB6",
                 bg: "#DFF3F1",
               },
               {

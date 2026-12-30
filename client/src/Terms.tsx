@@ -5,6 +5,7 @@
  * Palette: #F4EFE8 bg · #243B53 text · #1E4E8C accent · #2BBDB6 secondary
  */
 import { Link } from "wouter";
+import { useSEO } from "@/hooks/useSEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import {
@@ -437,6 +438,12 @@ function TermsSection({ section }: { section: (typeof sections)[0] }) {
 
 // ─── المكوّن الرئيسي ──────────────────────────────────────────────────
 export default function Terms() {
+  useSEO({
+    title: "الشروط والأحكام",
+    description: "شروط استخدام منصة تشخيصي وخدمات الفحص الأولي والاستشارة.",
+    canonical: "/terms",
+  });
+
   return (
     <div
       className="min-h-screen"

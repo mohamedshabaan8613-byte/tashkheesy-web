@@ -25,11 +25,6 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://www.tashkheesy.com/disclaimer</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://www.tashkheesy.com/refund-policy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
@@ -48,6 +43,16 @@
   </url>
   <url>
     <loc>https://www.tashkheesy.com/impact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.tashkheesy.com/pricing</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.tashkheesy.com/knowledge</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

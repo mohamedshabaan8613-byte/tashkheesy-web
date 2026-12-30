@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { AvailableSlotRecord } from "@/integrations/supabase/bookingSchemaTypes";
+import { RIYADH_NOTE, riyadhDateKey, riyadhDateLabel, riyadhTimeLabel } from "@/lib/riyadhTime";
 
 interface Props {
   booking: any;
@@ -19,11 +20,6 @@ export default function Step3Clean({
   // ─────────────────────────────────────────────
   // CLEAN GROUPING (ONLY SOURCE OF TRUTH)
   // ─────────────────────────────────────────────
-   console.log(
-  "AVAILABLE SLOTS",
-  JSON.stringify(availableSlots, null, 2)
-);
-   console.log("STEP3 CLEAN LOADED");
    const groupedSlots = (availableSlots || [])
   .filter((s) => s.status === "AVAILABLE")
   .sort(
@@ -35,22 +31,13 @@ export default function Step3Clean({
     const start = new Date(slot.start_time);
         
 
-    const dateKey = start.toISOString().split("T")[0];
+    const dateKey = riyadhDateKey(slot.start_time);
 
    if (!acc[dateKey]) {
   acc[dateKey] = [];
 }   
 
-    const timeLabel = start.toLocaleTimeString("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-}); 
-   console.log(
-  "TIME DEBUG",
-  slot.start_time,
-  timeLabel
-);
-
+    const timeLabel = riyadhTimeLabel(slot.start_time);
     const exists = acc[dateKey].some(
       (s) => s.time === timeLabel
     );
@@ -98,11 +85,7 @@ export default function Step3Clean({
                 background: booking.date === d ? "#DFF3F1" : "white",
               }}
             >
-              {new Date(d).toLocaleDateString("ar-SA", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-})}
+              {riyadhDateLabel(d)}
             </button>
           ))}
         </div>
@@ -111,6 +94,7 @@ export default function Step3Clean({
       {/* TIME */}
       <div>
         <h3 className="font-bold mb-2">اختر الوقت</h3>
+        <p className="text-sm text-slate-500 mb-2">جميع المواعيد {RIYADH_NOTE}</p>
 
         <div className="grid grid-cols-2 gap-2">
           {slots.map((s) => (

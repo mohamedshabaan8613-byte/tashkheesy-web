@@ -367,7 +367,7 @@ export default function AIInsights() {
             <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
               {[
                 { icon: BookOpen, title: "مكتبة المعرفة", desc: "مقالات وأدلة حول صعوبات التعلم", href: "/knowledge" },
-                { icon: Brain, title: "جرّب الفحص", desc: "اختبر محرّك الذكاء الاصطناعي بنفسك", href: "/result-demo" },
+                { icon: Brain, title: "جرّب الفحص", desc: "اختبر محرّك الذكاء الاصطناعي بنفسك", href: "/start" },
                 { icon: Users, title: "تواصل مع متخصص", desc: "احجز استشارة مع أحد خبرائنا", href: "/booking" },
               ].map((r, i) => (
                 <Link key={i} href={r.href}>
@@ -394,11 +394,6 @@ export default function AIInsights() {
                   <Link href="/children">
                     <button className="bg-white text-[#1E4E8C] font-semibold px-8 py-3 rounded-xl hover:bg-blue-50 transition-colors shadow-md">
                       ابدأ الفحص المجاني
-                    </button>
-                  </Link>
-                  <Link href="/result-demo">
-                    <button className="border-2 border-white/40 text-white font-semibold px-8 py-3 rounded-xl hover:bg-white/10 transition-colors">
-                      شاهد نموذج النتائج
                     </button>
                   </Link>
                 </div>

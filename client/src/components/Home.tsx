@@ -13,7 +13,6 @@ import WhyTashkheesy from "@/components/WhyTashkheesy";
 import FounderStory from "@/components/FounderStory";
 import ServicesPreview from "@/components/ServicesPreview";
 import ImpactSection from "@/components/ImpactSection";
-import Testimonials from "@/components/Testimonials";
 import FinalCTA from "@/components/FinalCTA";
 import Footer from "@/components/Footer";
 import { useSEO } from "@/hooks/useSEO";
@@ -77,7 +76,6 @@ export default function Home() {
       <WhyTashkheesy />
       <ServicesPreview />
       <ImpactSection />
-      <Testimonials />
       <FinalCTA />
       <Footer />
     </div>

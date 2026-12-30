@@ -8,6 +8,7 @@
  */
 
 import Step3Clean from "./Step3.clean";
+import { RIYADH_NOTE, riyadhDateLabel, riyadhTimeLabel } from "@/lib/riyadhTime";
 import { useSupabaseAuth } from "@/context/AuthContext";
 import { useConsultationBooking } from "@/contexts/ConsultationBookingContext";
 import { useState, useEffect, useRef, type ReactNode } from "react";
@@ -215,21 +216,14 @@ const FAQS = [
 // Same formatting as the date buttons in Step3Clean, so both steps show the same date.
 function formatSlotDate(date: string | null): string {
   if (!date) return "";
-  return new Date(date).toLocaleDateString("ar-SA", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  return riyadhDateLabel(date);
 }
 
 // Same formatting as the time buttons in Step3Clean.
 function formatSlotTime(slots: AvailableSlotRecord[], slotId: string | null): string {
   const slot = slots.find((s) => s.id === slotId);
   if (!slot) return "";
-  return new Date(slot.start_time).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return `${riyadhTimeLabel(slot.start_time)} (${RIYADH_NOTE})`;
 }
 
 function toSpecialist(s: any): Specialist {
@@ -698,8 +692,6 @@ function Step1({ booking, setBooking }: { booking: BookingState; setBooking: Rea
 
   const isUserInfoComplete = isValidName && isValidEmail && isValidSaudiPhone;
 
-  console.log("STEP3 AVAILABLE SLOTS", availableSlots);
-
   const canProceed = !!booking.date && !!booking.time && isUserInfoComplete;
 
   const realSlots = availableSlots
@@ -1137,21 +1129,18 @@ function Step4({
       </div>
 
       {/* Agreement */}
-      <div
+      <label
         className="flex items-start gap-3 p-4 rounded-xl mb-6 cursor-pointer"
         style={{ background: "#F4EFE8", border: "1px solid #D8E8E7" }}
-        onClick={() => setAgreed(!agreed)}
       >
-        <div
-          className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 mt-0.5 transition-all"
-          style={{
-            background: agreed ? "#1E4E8C" : "white",
-            border: `2px solid ${agreed ? "#1E4E8C" : "#CBD5E1"}`,
-          }}
-        >
-          {agreed && <Check size={12} className="text-white" />}
-        </div>
-        <p
+        <input
+          type="checkbox"
+          checked={agreed}
+          onChange={(e) => setAgreed(e.target.checked)}
+          className="w-5 h-5 flex-shrink-0 mt-0.5 cursor-pointer"
+          style={{ accentColor: "#1E4E8C" }}
+        />
+        <span
           className="text-sm text-slate-600 leading-relaxed"
           style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif", lineHeight: 1.65 }}
         >
@@ -1164,8 +1153,8 @@ function Step4({
           {" "}و{" "}
           <a href="/refund-policy" className="text-blue-600 hover:underline">سياسة الإلغاء والاسترداد</a>
           {" "}وأفهم أن هذه الخدمة استشارة تربوية وليست تشخيصًا طبيًا أو نفسيًا نهائيًا.
-        </p>
-      </div>
+        </span>
+      </label>
 
       {/* CTAs */}
       <div className="flex items-center justify-between gap-4">
@@ -1652,8 +1641,6 @@ export default function Booking({ contextBanner }: { contextBanner?: ReactNode; 
 
     AvailabilityRepository.getAvailableSpecialists()
     .then((data) => {
-      console.log("SPECIALISTS FROM DB", data);
-
       if (mounted) {
         setDbSpecialists(data);
       }
@@ -1673,13 +1660,6 @@ export default function Booking({ contextBanner }: { contextBanner?: ReactNode; 
 }, []);
 
  useEffect(() => {
-  console.log("AUTH USER", user);
-}, [user]);
-   
- useEffect(() => {
-  console.log("SELECTED SPECIALIST", booking.specialist);
-  console.log("SPECIALIST ID", booking.specialist?.id);
-
   if (!booking.specialist?.id) {
     setAvailableSlots([]);
     return;
@@ -1691,7 +1671,6 @@ export default function Booking({ contextBanner }: { contextBanner?: ReactNode; 
     booking.specialist.id
   )
     .then((slots) => {
-      console.log("AVAILABLE SLOTS", slots);
       // Past slots stay AVAILABLE in the database and cannot be booked
       setAvailableSlots(slots.filter((s) => new Date(s.start_time).getTime() > Date.now() + MIN_NOTICE_MS));
     })

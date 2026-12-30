@@ -5,12 +5,11 @@
  * Updated: 2026 — removed broken social links, softened privacy claim
  */
 import { Link } from "wouter";
-import { Shield, Heart, Award } from "lucide-react";
+import { Shield, Award } from "lucide-react";
 
 // ─── إشارات الثقة ─────────────────────────────────────────────────────
 const trustSignals = [
   { icon: Shield, text: "نحمي بياناتك بعناية", color: "#2BBDB6" },
-  { icon: Heart, text: "مراجعة من متخصصين معتمدين", color: "#F4C46A" },
   { icon: Award, text: "منصة عربية موثوقة", color: "#2BBDB6" },
 ];
 
@@ -112,7 +111,7 @@ export default function Footer() {
 
             {/* Trust mini-badges */}
             <div className="flex flex-wrap gap-2 mb-6">
-              {["🔒 بيانات آمنة", "👨‍⚕️ متخصصون معتمدون", "🇸🇦 منصة عربية"].map((badge, i) => (
+              {["🔒 بيانات آمنة", "🇸🇦 منصة عربية"].map((badge, i) => (
                 <span
                   key={i}
                   className="text-xs px-3 py-1.5 rounded-full"

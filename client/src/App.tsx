@@ -14,7 +14,6 @@ import { Toaster } from "@/components/ui/sonner";
 const Home         = lazy(() => import("./components/Home"));
 const Services     = lazy(() => import("./components/Services"));
 const Pricing      = lazy(() => import("./components/Pricing"));
-const Team         = lazy(() => import("./components/Team"));
 const Knowledge    = lazy(() => import("./Knowledge"));
 const Contact      = lazy(() => import("./Contact"));
 const Booking      = lazy(() => import("./components/booking/Booking"));
@@ -143,6 +142,11 @@ function ChooseChildPathWrapper() {
 }
 
 // ─── Wrapper Components للصفحات الحساسة بدون Params ─────────────────────────
+// /team is hidden until it lists real specialists (components/Team.tsx is kept).
+function NotFoundNoIndex() {
+  return <SensitiveNoIndex><NotFound /></SensitiveNoIndex>;
+}
+
 function BookingNoIndex() {
   return <SensitiveNoIndex><Booking /></SensitiveNoIndex>;
 }
@@ -212,7 +216,7 @@ function Router() {
         <Route path="/"              component={Home} />
         <Route path="/services"      component={Services} />
         <Route path="/pricing"       component={Pricing} />
-        <Route path="/team"          component={Team} />
+        <Route path="/team"          component={NotFoundNoIndex} />
         <Route path="/knowledge"     component={Knowledge} />
         <Route path="/contact"       component={Contact} />
         <Route path="/privacy"       component={Privacy} />
@@ -281,8 +285,8 @@ function Router() {
         />
 
         {/* ─── صفحة 404 ─────────────────────────────────────────────────── */}
-        <Route path="/404" component={NotFound} />
-        <Route component={NotFound} />
+        <Route path="/404" component={NotFoundNoIndex} />
+        <Route component={NotFoundNoIndex} />
       </Switch>
     </Suspense>
   );

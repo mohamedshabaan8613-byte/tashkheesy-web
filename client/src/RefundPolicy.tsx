@@ -4,6 +4,7 @@
  */
 
 import { Link } from "wouter";
+import { useSEO } from "@/hooks/useSEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import {
@@ -146,6 +147,12 @@ function PolicySection({ section }: { section: (typeof sections)[0] }) {
 }
 
 export default function RefundPolicy() {
+  useSEO({
+    title: "سياسة الاسترجاع",
+    description: "شروط الإلغاء واسترجاع المبالغ لخدمات منصة تشخيصي.",
+    canonical: "/refund-policy",
+  });
+
   return (
     <div className="min-h-screen bg-[#F4EFE8]" style={{ direction: "rtl" }}>
       <Navbar />
