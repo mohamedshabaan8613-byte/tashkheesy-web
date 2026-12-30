@@ -17,131 +17,61 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import {
   Brain,
-  Star,
+  
   ArrowLeft,
   ChevronLeft,
   Shield,
-  Clock,
+  
   CheckCircle2,
   Sparkles,
-  Calendar,
+  
   MessageCircle,
   GraduationCap,
   Heart,
 } from "lucide-react";
 
 // ─── بيانات المتخصصين ─────────────────────────────────────────────────────────
-const LEARNING_SPECIALISTS = [
+// المتخصصون الحاليون. لا تُضف تقييماً أو خبرة قبل التأكد منها. الأسماء تطابق جدول specialists.
+const SPECIALISTS = [
   {
     id: "sp1",
-    name: "أ. سارة المنصور",
-    title: "أخصائية صعوبات التعلم",
-    credentials: "ماجستير تربية خاصة — ١٢ سنة خبرة",
-    focus: ["صعوبات القراءة والكتابة", "الدسلكسيا", "التدخل المبكر"],
-    rating: 4.9,
-    reviewCount: 87,
-    sessionPrice: "٢٥٠ ريال",
-    sessionDuration: "٦٠ دقيقة",
-    availability: "متاحة هذا الأسبوع",
+    name: "د. ليلى الشريف",
+    title: "دكتوراه في صعوبات التعلم وفرط الحركة وتشتت الانتباه",
+    focus: ["صعوبات التعلم", "فرط الحركة وتشتت الانتباه"],
     emoji: "👩‍🏫",
     color: "#1E4E8C",
     bg: "#DFF3F1",
     border: "rgba(37,99,235,0.15)",
-    badge: "الأكثر طلباً",
-    badgeColor: "#1E4E8C",
   },
   {
     id: "sp2",
-    name: "د. خالد العمري",
-    title: "معالج نفسي تربوي",
-    credentials: "دكتوراه علم نفس تربوي — ٩ سنوات خبرة",
-    focus: ["صعوبات التعلم", "القلق المدرسي", "الدعم الأسري"],
-    rating: 4.8,
-    reviewCount: 64,
-    sessionPrice: "٣٠٠ ريال",
-    sessionDuration: "٧٥ دقيقة",
-    availability: "متاح الأسبوع القادم",
-    emoji: "👨‍⚕️",
-    color: "#2BBDB6",
-    bg: "#DFF3F1",
-    border: "rgba(20,184,166,0.15)",
-    badge: "",
-    badgeColor: "",
-  },
-  {
-    id: "sp3",
-    name: "أ. نورة الزهراني",
-    title: "معلمة تربية خاصة معتمدة",
-    credentials: "بكالوريوس تربية خاصة + شهادة CALT — ٧ سنوات",
-    focus: ["التدريب على القراءة", "الدعم الأكاديمي", "مهارات الدراسة"],
-    rating: 4.7,
-    reviewCount: 52,
-    sessionPrice: "٢٠٠ ريال",
-    sessionDuration: "٤٥ دقيقة",
-    availability: "متاحة اليوم",
-    emoji: "👩‍🎓",
-    color: "#8B5CF6",
-    bg: "#F5F3FF",
-    border: "rgba(139,92,246,0.15)",
-    badge: "الأسرع توفراً",
-    badgeColor: "#059669",
-  },
-];
-
-const ADHD_SPECIALISTS = [
-  {
-    id: "sp4",
-    name: "د. فيصل الحربي",
-    title: "طبيب نفسي أطفال",
-    credentials: "بورد طب نفسي أطفال — ١٥ سنة خبرة",
-    focus: ["ADHD وفرط الحركة", "التقييم التشخيصي الرسمي", "الدعم الدوائي"],
-    rating: 4.9,
-    reviewCount: 112,
-    sessionPrice: "٤٠٠ ريال",
-    sessionDuration: "٩٠ دقيقة",
-    availability: "متاح هذا الأسبوع",
-    emoji: "👨‍⚕️",
-    color: "#8B5CF6",
-    bg: "#F5F3FF",
-    border: "rgba(139,92,246,0.15)",
-    badge: "تقييم رسمي",
-    badgeColor: "#8B5CF6",
-  },
-  {
-    id: "sp5",
-    name: "أ. ريم القحطاني",
-    title: "أخصائية تدريب سلوكي",
-    credentials: "ماجستير تحليل سلوك تطبيقي (ABA) — ١٠ سنوات",
-    focus: ["إدارة السلوك", "مهارات الانتباه", "التنظيم الذاتي"],
-    rating: 4.8,
-    reviewCount: 78,
-    sessionPrice: "٢٨٠ ريال",
-    sessionDuration: "٦٠ دقيقة",
-    availability: "متاحة هذا الأسبوع",
+    name: "د. هيا باحشوان",
+    title: "دكتوراه في صعوبات التعلم",
+    focus: ["صعوبات التعلم"],
     emoji: "👩‍🏫",
     color: "#1E4E8C",
     bg: "#DFF3F1",
     border: "rgba(37,99,235,0.15)",
-    badge: "الأكثر طلباً",
-    badgeColor: "#1E4E8C",
   },
   {
-    id: "sp6",
-    name: "د. منى السلمي",
-    title: "معالجة نفسية أطفال",
-    credentials: "دكتوراه علم نفس إكلينيكي — ٨ سنوات",
-    focus: ["ADHD والقلق", "الدعم الأسري", "مهارات اجتماعية"],
-    rating: 4.7,
-    reviewCount: 59,
-    sessionPrice: "٣٢٠ ريال",
-    sessionDuration: "٦٠ دقيقة",
-    availability: "متاحة الأسبوع القادم",
-    emoji: "👩‍⚕️",
-    color: "#2BBDB6",
+    id: "sp3",
+    name: "د. محمد العيدي",
+    title: "أخصائي صعوبات التعلم",
+    focus: ["صعوبات التعلم"],
+    emoji: "👨‍🏫",
+    color: "#1E4E8C",
     bg: "#DFF3F1",
-    border: "rgba(20,184,166,0.15)",
-    badge: "",
-    badgeColor: "",
+    border: "rgba(37,99,235,0.15)",
+  },
+  {
+    id: "sp4",
+    name: "د. منار سليمان",
+    title: "دكتوراه في فرط الحركة وتشتت الانتباه",
+    focus: ["فرط الحركة وتشتت الانتباه"],
+    emoji: "👩‍🏫",
+    color: "#1E4E8C",
+    bg: "#DFF3F1",
+    border: "rgba(37,99,235,0.15)",
   },
 ];
 
@@ -155,7 +85,8 @@ export default function SpecialistsMatch() {
   const childName  = searchParams.get("childName")  ?? "";
   const sessionId  = searchParams.get("sessionId")  ?? "";
 
-  const specialists = pathType === "adhd" ? ADHD_SPECIALISTS : LEARNING_SPECIALISTS;
+  const wanted = pathType === "adhd" ? "فرط الحركة وتشتت الانتباه" : "صعوبات التعلم";
+  const specialists = SPECIALISTS.filter((s) => s.focus.includes(wanted));
   const pathLabel   = pathType === "adhd"
     ? "فرط الحركة وتشتت الانتباه"
     : "صعوبات التعلم";
@@ -304,18 +235,6 @@ export default function SpecialistsMatch() {
                           >
                             {sp.name}
                           </h2>
-                          {sp.badge && (
-                            <span
-                              className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                              style={{
-                                background: `${sp.badgeColor}15`,
-                                color: sp.badgeColor,
-                                fontFamily: "'IBM Plex Sans Arabic', sans-serif",
-                              }}
-                            >
-                              {sp.badge}
-                            </span>
-                          )}
                         </div>
                         <p
                           className="text-sm font-semibold mt-0.5"
@@ -323,30 +242,8 @@ export default function SpecialistsMatch() {
                         >
                           {sp.title}
                         </p>
-                        <p
-                          className="text-xs text-slate-400 mt-0.5"
-                          style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
-                        >
-                          {sp.credentials}
-                        </p>
                       </div>
 
-                      {/* Rating */}
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <Star size={13} style={{ color: "#F4C46A", fill: "#F4C46A" }} />
-                        <span
-                          className="text-sm font-bold text-slate-700"
-                          style={{ fontFamily: "'Cairo', sans-serif" }}
-                        >
-                          {sp.rating}
-                        </span>
-                        <span
-                          className="text-xs text-slate-400"
-                          style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
-                        >
-                          ({sp.reviewCount})
-                        </span>
-                      </div>
                     </div>
 
                     {/* Focus Tags */}
@@ -369,34 +266,7 @@ export default function SpecialistsMatch() {
 
                     {/* Meta + CTA */}
                     <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-1.5">
-                          <Clock size={13} style={{ color: "#94A3B8" }} />
-                          <span
-                            className="text-xs text-slate-500"
-                            style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
-                          >
-                            {sp.sessionDuration}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Calendar size={13} style={{ color: "#94A3B8" }} />
-                          <span
-                            className="text-xs"
-                            style={{ color: "#059669", fontFamily: "'IBM Plex Sans Arabic', sans-serif", fontWeight: 600 }}
-                          >
-                            {sp.availability}
-                          </span>
-                        </div>
-                      </div>
-
                       <div className="flex items-center gap-3">
-                        <span
-                          className="text-base font-black"
-                          style={{ color: "#243B53", fontFamily: "'Cairo', sans-serif" }}
-                        >
-                          {sp.sessionPrice}
-                        </span>
                         <button
                           onClick={() => handleBook(sp)}
                           className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-bold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
