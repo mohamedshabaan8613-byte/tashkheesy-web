@@ -295,6 +295,12 @@ interface ConsultationBookingContextValue {
    */
   selectSlot(slotId: string): void;
 
+  updateBookingIdentifiers(params: {
+  consultationId: string;
+  reservationId: string;
+  ownershipToken: string;
+}): void;
+
   cancelBooking(reason?: BookingRecoveryReason): void;
   expireBooking(reason: BookingRecoveryReason): void;
   recoverSession(): ConsultationBookingSession | null;
@@ -530,7 +536,7 @@ export function ConsultationBookingProvider({ children }: { children: ReactNode 
   //
   // انظر Fix N2 في أعلى الملف.
   //
-  const selectSlot = useCallback((slotId: string): void => {
+    const selectSlot = useCallback((slotId: string): void => {
     const current = sessionRef.current;
     if (!current) return;
     const updated: ConsultationBookingSession = {
@@ -541,6 +547,41 @@ export function ConsultationBookingProvider({ children }: { children: ReactNode 
     consultationBookingRepository.save(updated);
     dispatch({ type: "SLOT_SELECTED", slotId, session: updated });
   }, []);
+ 
+   const updateBookingIdentifiers = useCallback(
+  ({
+    consultationId,
+    reservationId,
+    ownershipToken,
+  }: {
+    consultationId: string;
+    reservationId: string;
+    ownershipToken: string;
+  }): void => {
+    const current = sessionRef.current;
+
+    if (!current) return;
+
+    const updated: ConsultationBookingSession = {
+      ...current,
+
+      consultationId,
+      reservationId,
+      ownershipToken,
+
+      lastActivityAt: new Date().toISOString(),
+    };
+
+    consultationBookingRepository.save(updated);
+
+    dispatch({
+      type: "SESSION_RECOVERED",
+      session: updated,
+    });
+  },
+  []
+);
+
 
   // ── cancelBooking ─────────────────────────────────────────────────────────
   const cancelBooking = useCallback((reason: BookingRecoveryReason = "user_cancelled"): void => {
@@ -639,6 +680,7 @@ export function ConsultationBookingProvider({ children }: { children: ReactNode 
     advancePhase,
     selectSpecialist,
     selectSlot,
+    updateBookingIdentifiers,
     cancelBooking,
     expireBooking,
     recoverSession,

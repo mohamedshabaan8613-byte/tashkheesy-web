@@ -9,6 +9,7 @@
 
 import Step3Clean from "./Step3.clean";
 import { useSupabaseAuth } from "@/context/AuthContext";
+import { useConsultationBooking } from "@/contexts/ConsultationBookingContext";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { markScreeningBookedAfterResult } from "@/lib/screeningAnalytics";
@@ -313,6 +314,16 @@ const FAQS = [
 ];
 
 // ─── Sub-Components ───────────────────────────────────────────────────────────
+
+// Same formatting as the date buttons in Step3Clean, so both steps show the same date.
+function formatSlotDate(date: string | null): string {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("ar-SA", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+}
 
 function AnimatedSection({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -1114,8 +1125,9 @@ function Step4({
   submitError: string | null;
 }) {
   const [agreed, setAgreed] = useState(false);
-  const timeLabel = TIME_SLOTS.find((t) => t.id === booking.time)?.time || "";
-  const dateObj = DATES.find((d) => d.date === booking.date);
+  // booking.date / booking.time are set by Step3Clean: "YYYY-MM-DD" and "HH:MM"
+  const timeLabel = booking.time || "";
+  const dateLabel = formatSlotDate(booking.date);
 
   return (
     <div>
@@ -1165,7 +1177,7 @@ function Step4({
           {[
             { label: "نوع الجلسة", value: booking.service?.title || "", icon: Sparkles, color: "#1E4E8C" },
             { label: "المتخصص", value: booking.specialist?.name || "", sub: booking.specialist?.title, icon: User, color: "#2BBDB6" },
-            { label: "التاريخ", value: dateObj ? `${dateObj.day}، ${dateObj.label}` : "", icon: Calendar, color: "#F4C46A" },
+            { label: "التاريخ", value: dateLabel, icon: Calendar, color: "#F4C46A" },
             { label: "الوقت", value: timeLabel, icon: Clock, color: "#8B5CF6" },
             { label: "المدة", value: booking.service?.duration || "", icon: Clock, color: "#64748B" },
             { label: "الاسم", value: booking.name, icon: User, color: "#64748B" },
@@ -1328,8 +1340,9 @@ function Step4({
 
 // ─── Confirmation Screen ──────────────────────────────────────────────────────
 function ConfirmationScreen({ booking }: { booking: BookingState }) {
-  const timeLabel = TIME_SLOTS.find((t) => t.id === booking.time)?.time || "";
-  const dateObj = DATES.find((d) => d.date === booking.date);
+  // booking.date / booking.time are set by Step3Clean: "YYYY-MM-DD" and "HH:MM"
+  const timeLabel = booking.time || "";
+  const dateLabel = formatSlotDate(booking.date);
   // رقم مرجعي ثابت يُولَّد مرة واحدة عند mount — لا يتغيّر عند إعادة الرسم
   const [bookingRef] = useState(() => {
     const ts = Date.now().toString(36).toUpperCase().slice(-4);
@@ -1432,7 +1445,7 @@ function ConfirmationScreen({ booking }: { booking: BookingState }) {
           {[
             { label: "نوع الجلسة", value: booking.service?.title || "—" },
             { label: "المتخصص", value: booking.specialist?.name || "—" },
-            { label: "التاريخ", value: dateObj ? `${dateObj.day}، ${dateObj.label}` : "—" },
+            { label: "التاريخ", value: dateLabel || "—" },
             { label: "الوقت", value: timeLabel || "—" },
             ...(booking.name ? [{ label: "الاسم", value: booking.name }] : []),
             ...(booking.email ? [{ label: "البريد الإلكتروني", value: booking.email }] : []),
@@ -1721,6 +1734,10 @@ function getScreeningResultContext(
 // ─── Main Booking Page ────────────────────────────────────────────────────────
 export default function Booking() {
   const { user, loading: authLoading } = useSupabaseAuth();
+
+  const {
+    updateBookingIdentifiers,
+  } = useConsultationBooking();
   const [confirmed, setConfirmed] = useState(false);
   const [preselectedSpecialist, setPreselectedSpecialist] = useState<Specialist | null>(null);
   // Tracks whether service was auto-selected from URL/result context (not manual Step 1)
@@ -1854,7 +1871,7 @@ export default function Booking() {
 
     // 3. Build payload
     const params = new URLSearchParams(window.location.search);
-    const timeLabel = TIME_SLOTS.find((t) => t.id === booking.time)?.time || "";
+    const timeLabel = booking.time || "";
 
     // ─── Screening result context (safe — never crashes if missing) ────────────────
     const urlSessionId = params.get("sessionId") || null;
@@ -1915,6 +1932,78 @@ export default function Booking() {
         return;
       }
       // Success
+       try {
+  if (
+    user?.id &&
+    booking.specialist?.id &&
+    booking.time
+  ) {
+    const ownershipToken = crypto.randomUUID();
+
+    // STEP 1
+    const consultation =
+      await ConsultationRepository.createConsultation({
+        user_id: user.id,
+
+        specialist_id: booking.specialist.id,
+
+        slot_id: booking.time,
+
+        reservation_status: null,
+
+        expires_at: new Date(
+          Date.now() + 15 * 60 * 1000
+        ).toISOString(),
+
+        confirmed_at: null,
+        cancelled_at: null,
+        rescheduled_from: null,
+        cancellation_reason: null,
+
+        ownership_token: ownershipToken,
+      });
+
+    console.log(
+      "[BOOKING] Consultation Created",
+      consultation.id
+    );
+
+    // STEP 2
+    const reservation =
+      await SlotReservationRepository.reserveSlot({
+        slotId: booking.time,
+        userId: user.id,
+        consultationId: consultation.id,
+      });
+
+    if (reservation) {
+      console.log(
+        "[BOOKING] Reservation Created",
+        reservation.id
+      );
+
+      // STEP 3
+      updateBookingIdentifiers({
+        consultationId: consultation.id,
+        reservationId: reservation.id,
+        ownershipToken,
+      });
+
+      console.log(
+        "[BOOKING] Session Identifiers Updated"
+      );
+    } else {
+      console.warn(
+        "[BOOKING] Slot already reserved"
+      );
+    }
+  }
+} catch (integrationError) {
+  console.error(
+    "[BOOKING INTEGRATION ERROR]",
+    integrationError
+  );
+}     
       setConfirmed(true);
       // ─── Analytics: mark booked_after_result = true (fire-and-forget) ────────────────────
       // Only called after Formspree success. Does not block UX or show errors to user.
@@ -2119,6 +2208,7 @@ export default function Booking() {
                       booking={booking}
                       setBooking={setBooking}
                       availableSlots={availableSlots}
+                      onContinue={() => setBooking((b) => ({ ...b, step: 4 }))}
                    />
                  )}
                   {booking.step === 4 && (

@@ -386,6 +386,9 @@ export interface ConsultationBookingSession {
   recoveryState: BookingRecoveryState;
   selectedSpecialistId?: string;
   selectedSlotId?: string;
+  consultationId?: string;
+  reservationId?: string;
+  ownershipToken?: string;
   specialistRecommendation?: SpecialistRecommendation;
 }
 

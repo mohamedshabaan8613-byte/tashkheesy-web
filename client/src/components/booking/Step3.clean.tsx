@@ -5,12 +5,14 @@ interface Props {
   booking: any;
   setBooking: React.Dispatch<React.SetStateAction<any>>;
   availableSlots: AvailableSlotRecord[];
+  onContinue: () => void;
 }
 
 export default function Step3Clean({
   booking,
   setBooking,
   availableSlots,
+  onContinue,
 }: Props) {
   const [showForm, setShowForm] = useState(false);
 
@@ -172,6 +174,7 @@ export default function Step3Clean({
 
       {/* CONTINUE */}
       <button
+        onClick={onContinue}
         disabled={!canProceed}
         className="w-full p-3 text-white rounded"
         style={{
