@@ -5,12 +5,11 @@
  * Updated: 2026 — removed broken social links, softened privacy claim
  */
 import { Link } from "wouter";
-import { Shield, Lock, Heart, Award } from "lucide-react";
+import { Shield, Heart, Award } from "lucide-react";
 
 // ─── إشارات الثقة ─────────────────────────────────────────────────────
 const trustSignals = [
   { icon: Shield, text: "نحمي بياناتك بعناية", color: "#2BBDB6" },
-  { icon: Lock, text: "لا مشاركة مع أطراف ثالثة", color: "#1E4E8C" },
   { icon: Heart, text: "مراجعة من متخصصين معتمدين", color: "#F4C46A" },
   { icon: Award, text: "منصة عربية موثوقة", color: "#2BBDB6" },
 ];

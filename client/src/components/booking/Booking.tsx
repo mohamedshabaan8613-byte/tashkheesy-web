@@ -10,7 +10,7 @@
 import Step3Clean from "./Step3.clean";
 import { useSupabaseAuth } from "@/context/AuthContext";
 import { useConsultationBooking } from "@/contexts/ConsultationBookingContext";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   savePendingBooking,
@@ -309,7 +309,7 @@ const FAQS = [
   },
   {
     q: "ماذا يحدث بعد إرسال طلب الحجز؟",
-    a: "سيتواصل معك المتخصص خلال 24 ساعة لتأكيد الموعد وإرسال تفاصيل الجلسة. ستتلقى تذكيراً قبل موعدك بيوم.",
+    a: "سيتواصل معك المتخصص خلال 24 ساعة لتأكيد الموعد وإرسال تفاصيل الجلسة.",
   },
   {
     q: "هل هذه جلسة تشخيص طبي أم استشارة؟",
@@ -1541,11 +1541,6 @@ function ConfirmationScreen({ booking, slotTimeLabel, bookingRef }: { booking: B
             },
             {
               step: "٢",
-              color: "#2BBDB6",
-              text: "ستتلقى تذكيراً بالموعد قبل يوم من الجلسة لتكون مستعداً",
-            },
-            {
-              step: "٣",
               color: "#8B5CF6",
               text: "في يوم الجلسة، احضر بنتائج فحصك وأي ملاحظات تريد مشاركتها",
             },
@@ -1774,7 +1769,10 @@ function getScreeningResultContext(
 }
 
 // ─── Main Booking Page ────────────────────────────────────────────────────────
-export default function Booking() {
+// Visitors must book at least this long ahead (book_slot enforces it too).
+const MIN_NOTICE_MS = 24 * 60 * 60 * 1000;
+
+export default function Booking({ contextBanner }: { contextBanner?: ReactNode; params?: unknown }) {
   const { user, loading: authLoading } = useSupabaseAuth();
 
   const {
@@ -1848,7 +1846,7 @@ export default function Booking() {
     .then((slots) => {
       console.log("AVAILABLE SLOTS", slots);
       // Past slots stay AVAILABLE in the database and cannot be booked
-      setAvailableSlots(slots.filter((s) => new Date(s.start_time).getTime() > Date.now()));
+      setAvailableSlots(slots.filter((s) => new Date(s.start_time).getTime() > Date.now() + MIN_NOTICE_MS));
     })
     .catch((err) => {
       console.error("AVAILABLE SLOTS ERROR", err);
@@ -2173,6 +2171,7 @@ export default function Booking() {
             <ChevronRight size={14} className="opacity-50" />
             <span style={{ color: "#1E4E8C", fontWeight: 600, fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>احجز موعداً</span>
           </nav>
+          {contextBanner}
           <AnimatedSection>
             <div
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6"
@@ -2220,7 +2219,7 @@ export default function Booking() {
                 { icon: Shield, text: "سرية تامة" },
                 { icon: Award, text: "متخصصون معتمدون" },
                 { icon: Clock, text: "مواعيد مرنة" },
-                { icon: MessageCircle, text: "تأكيد فوري" },
+                { icon: MessageCircle, text: "تأكيد خلال 24 ساعة" },
               ].map((item, i) => {
                 const Icon = item.icon;
                 return (

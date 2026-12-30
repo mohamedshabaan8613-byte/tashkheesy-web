@@ -52,18 +52,18 @@ export default function ConsultationBookingPage() {
 
   return (
     <div className="consultation-booking-wrapper">
-      {/* ── Context Banner: يظهر فقط إذا جاء من تقييم ── */}
-      {isFromAssessment && intent?.assessmentResult && (
-        <ConsultationContextBanner
-          subjectName={intent.assessmentResult.subjectName}
-          resultKey={intent.assessmentResult.resultKey}
-          pathType={intent.assessmentResult.pathType}
-        />
-      )}
-
       {/* ── Booking Component ── */}
       <Suspense fallback={<PageSkeleton />}>
-        <Booking />
+        <Booking
+          contextBanner={
+            isFromAssessment && intent?.assessmentResult ? (
+              <ConsultationContextBanner
+                subjectName={intent.assessmentResult.subjectName}
+                pathType={intent.assessmentResult.pathType}
+              />
+            ) : undefined
+          }
+        />
       </Suspense>
     </div>
   );
@@ -75,40 +75,29 @@ export default function ConsultationBookingPage() {
 
 interface ContextBannerProps {
   subjectName: string;
-  resultKey: string;
   pathType: string;
 }
 
-function ConsultationContextBanner({
-  subjectName,
-  resultKey,
-  pathType,
-}: ContextBannerProps) {
+function ConsultationContextBanner({ subjectName, pathType }: ContextBannerProps) {
   const isChild = pathType === "child_assessment";
+  const title = !subjectName
+    ? "حجز استشارة"
+    : isChild
+      ? `حجز استشارة لـ ${subjectName}`
+      : `حجز استشارة — ${subjectName}`;
 
   return (
     <div
-      className="consultation-context-banner"
+      className="mx-auto mb-6 flex w-fit max-w-full items-center gap-3 rounded-2xl border border-teal-200 bg-white/80 px-5 py-3 text-right"
       role="status"
       aria-live="polite"
     >
-      <div className="consultation-context-banner__inner">
-        <span className="consultation-context-banner__icon" aria-hidden="true">
-          {isChild ? "👦" : "🧑"}
-        </span>
-        <div className="consultation-context-banner__text">
-          <p className="consultation-context-banner__title">
-            {isChild
-              ? `حجز استشارة لـ ${subjectName}`
-              : `حجز استشارة — ${subjectName}`}
-          </p>
-          <p className="consultation-context-banner__subtitle">
-            بناءً على نتيجة{" "}
-            <span className="consultation-context-banner__result">
-              {resultKey}
-            </span>
-          </p>
-        </div>
+      <span className="text-2xl" aria-hidden="true">
+        {isChild ? "👦" : "🧑"}
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-bold text-slate-800">{title}</p>
+        <p className="text-xs text-slate-500">بناءً على نتيجة الفحص</p>
       </div>
     </div>
   );
