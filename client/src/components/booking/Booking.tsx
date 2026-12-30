@@ -1217,9 +1217,6 @@ function Step4({
             >
               ملخص الحجز
             </h3>
-            <p className="text-xs text-slate-500" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
-              رقم الحجز المؤقت: #TK-{Math.floor(Math.random() * 9000) + 1000}
-            </p>
           </div>
         </div>
 
@@ -1390,16 +1387,10 @@ function Step4({
 }
 
 // ─── Confirmation Screen ──────────────────────────────────────────────────────
-function ConfirmationScreen({ booking, slotTimeLabel }: { booking: BookingState; slotTimeLabel: string }) {
+function ConfirmationScreen({ booking, slotTimeLabel, bookingRef }: { booking: BookingState; slotTimeLabel: string; bookingRef: string }) {
   // Step3Clean sets booking.date ("YYYY-MM-DD") and booking.time (the slot id)
   const timeLabel = slotTimeLabel;
   const dateLabel = formatSlotDate(booking.date);
-  // رقم مرجعي ثابت يُولَّد مرة واحدة عند mount — لا يتغيّر عند إعادة الرسم
-  const [bookingRef] = useState(() => {
-    const ts = Date.now().toString(36).toUpperCase().slice(-4);
-    const rand = Math.floor(Math.random() * 900 + 100);
-    return `TK-${ts}${rand}`;
-  });
 
   return (
     <div className="text-center py-8">
@@ -1790,6 +1781,7 @@ export default function Booking() {
     updateBookingIdentifiers,
   } = useConsultationBooking();
   const [confirmed, setConfirmed] = useState(false);
+  const [bookingRef, setBookingRef] = useState("");
   const [preselectedSpecialist, setPreselectedSpecialist] = useState<Specialist | null>(null);
   // Tracks whether service was auto-selected from URL/result context (not manual Step 1)
   const [isAutoService, setIsAutoService] = useState(false);
@@ -2043,7 +2035,7 @@ export default function Booking() {
         url_child: payload.url_child,
         url_service_id: payload.url_service_id,
         url_specialist_id: payload.url_specialist_id,
-        // Screening context (from screeningContext — same as Formspree)
+        // Screening context (kept in our database, not sent to Formspree)
         screening_session_id: screeningContext.screening_session_id,
         screening_path_type: screeningContext.screening_path_type,
         screening_type: screeningContext.screening_type,
@@ -2086,6 +2078,21 @@ export default function Booking() {
         return;
       }
       slotHeld = true;
+      // Traceable in the database: the start of the consultation id
+      const reference = `TK-${String(booked.consultation_id).slice(0, 8).toUpperCase()}`;
+      setBookingRef(reference);
+      // Only these fields leave for Formspree. Child, screening, notes and
+      // page URL stay in our own database (booking_requests).
+      const notice = {
+        booking_reference: reference,
+        full_name: payload.full_name,
+        email: payload.email,
+        phone: payload.phone,
+        service_title: payload.service_title,
+        specialist_name: payload.specialist_name,
+        selected_date: payload.selected_date,
+        selected_time_label: payload.selected_time_label,
+      };
       try {
         updateBookingIdentifiers({
           consultationId: booked.consultation_id,
@@ -2099,7 +2106,7 @@ export default function Booking() {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(notice),
       });
       if (!res.ok) {
         recordBookingRequest(false, `failed_${res.status}`);
@@ -2122,7 +2129,7 @@ export default function Booking() {
       // ─── Sprint 6A: Persist booking request to Supabase (fire-and-forget) ────────────────
       // Only runs after Formspree success (res.ok). Never blocks UI.
       // Only persists for authenticated users — anonymous bookings remain in Formspree only.
-      // Reuses the same payload and screeningContext already built for Formspree.
+      // The team record keeps the full payload; Formspree gets only the notice.
       recordBookingRequest(true, "submitted");
     } catch {
       if (slotHeld) recordBookingRequest(false, "network_error");
@@ -2308,7 +2315,7 @@ export default function Booking() {
                 className="rounded-3xl p-6 sm:p-10"
                 style={{ background: "white", boxShadow: "0 4px 24px rgba(15,23,42,0.06)", border: "1px solid #D8E8E7" }}
               >
-                <ConfirmationScreen booking={booking} slotTimeLabel={formatSlotTime(availableSlots, booking.time)} />
+                <ConfirmationScreen booking={booking} slotTimeLabel={formatSlotTime(availableSlots, booking.time)} bookingRef={bookingRef} />
               </div>
             </AnimatedSection>
           )}
