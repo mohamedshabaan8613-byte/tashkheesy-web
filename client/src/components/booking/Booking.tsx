@@ -11,11 +11,15 @@ import Step3Clean from "./Step3.clean";
 import { useSupabaseAuth } from "@/context/AuthContext";
 import { useConsultationBooking } from "@/contexts/ConsultationBookingContext";
 import { useState, useEffect, useRef } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import {
+  savePendingBooking,
+  readPendingBooking,
+  clearPendingBooking,
+  markRestoredInThisTab,
+} from "@/lib/pendingBooking";
 import { markScreeningBookedAfterResult } from "@/lib/screeningAnalytics";
 import { saveBookingRequest } from "@/lib/bookingRequests";
-import { ConsultationRepository } from "@/repositories/ConsultationRepository";
-import { SlotReservationRepository } from "@/repositories/SlotReservationRepository";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -335,6 +339,59 @@ function formatSlotTime(slots: AvailableSlotRecord[], slotId: string | null): st
   });
 }
 
+function toSpecialist(s: any) {
+  return {
+    id: s.id,
+    name: s.display_name,
+    title: s.title_ar,
+    specialty: Array.isArray(s.specializations)
+      ? s.specializations.join(" - ")
+      : "",
+    bio: s.title_ar,
+    experience: `${s.years_experience} سنوات خبرة`,
+    languages: s.languages_spoken ?? [],
+    qualifications: [],
+    focus: s.specializations ?? [],
+    rating: 5,
+    sessions: 0,
+    avatar: "",
+    avatarBg: "from-blue-400 to-blue-600",
+    initials: s.avatar_initials ?? "؟",
+    available: "متاح للحجز",
+  };
+}
+
+const GENERIC_BOOKING_ERROR =
+  "تعذّر إرسال طلب الحجز حالياً. يرجى المحاولة مرة أخرى أو التواصل معنا عبر واتساب.";
+const SLOT_HELD_NOT_SENT_ERROR =
+  "تم حجز موعدك، لكن تعذّر إرسال تفاصيله للفريق. اضغط «تأكيد الحجز» مرة أخرى أو تواصل معنا عبر واتساب.";
+const BOOKING_ERRORS: Record<string, string> = {
+  SLOT_UNAVAILABLE: "هذا الموعد لم يعد متاحاً. اختر موعداً آخر.",
+  ACTIVE_BOOKING_EXISTS: "لديك حجز قادم بالفعل. لتغييره تواصل معنا عبر واتساب.",
+  NOT_AUTHENTICATED: "انتهت جلسة الدخول. سجّل الدخول مرة أخرى ثم أكمل الحجز.",
+};
+
+function LoginGate({ onLogin, onBack }: { onLogin: () => void; onBack: () => void }) {
+  return (
+    <div className="text-center py-4">
+      <h2 className="text-2xl font-black text-slate-900 mb-3" style={{ fontFamily: "'Cairo', sans-serif" }}>
+        سجّل الدخول لاختيار الموعد
+      </h2>
+      <p className="text-slate-500 text-base mb-6" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif", lineHeight: 1.8 }}>
+        نرسل لك رابط دخول على بريدك الإلكتروني دون كلمة مرور. افتح الرابط في هذا المتصفح لتعود إلى اختياراتك.
+      </p>
+      <div className="flex justify-center gap-3">
+        <button onClick={onLogin} className="px-8 py-3.5 rounded-2xl text-white font-bold" style={{ background: "#1E4E8C", fontFamily: "'Cairo', sans-serif" }}>
+          تسجيل الدخول
+        </button>
+        <button onClick={onBack} className="px-6 py-3.5 rounded-2xl text-slate-600 border border-slate-200" style={{ fontFamily: "'Cairo', sans-serif" }}>
+          رجوع
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AnimatedSection({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -542,25 +599,7 @@ function Step1({ booking, setBooking }: { booking: BookingState; setBooking: Rea
 }) {
   const [showAll, setShowAll] = useState(false);
   const hasPreselected = preselectedSpecialist !== null && !showAll;
-  const specialists = dbSpecialists.map((s) => ({
-  id: s.id,
-  name: s.display_name,
-  title: s.title_ar,
-  specialty: Array.isArray(s.specializations)
-    ? s.specializations.join(" - ")
-    : "",
-  bio: s.title_ar,
-  experience: `${s.years_experience} سنوات خبرة`,
-  languages: s.languages_spoken ?? [],
-  qualifications: [],
-  focus: s.specializations ?? [],
-  rating: 5,
-  sessions: 0,
-  avatar: "",
-  avatarBg: "from-blue-400 to-blue-600",
-  initials: s.avatar_initials ?? "؟",
-  available: "متاح للحجز",
-}));
+  const specialists = dbSpecialists.map(toSpecialist);
   const specialistsToShow =
   hasPreselected
     ? [preselectedSpecialist!]
@@ -1758,6 +1797,8 @@ export default function Booking() {
   const [loadingSpecialists, setLoadingSpecialists] = useState(true);
   const [availableSlots, setAvailableSlots] = useState<AvailableSlotRecord[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [slotsVersion, setSlotsVersion] = useState(0);
+  const [, navigate] = useLocation();
   const [booking, setBooking] = useState<BookingState>({
     step: 1,
     service: null,
@@ -1814,7 +1855,8 @@ export default function Booking() {
   )
     .then((slots) => {
       console.log("AVAILABLE SLOTS", slots);
-      setAvailableSlots(slots);
+      // Past slots stay AVAILABLE in the database and cannot be booked
+      setAvailableSlots(slots.filter((s) => new Date(s.start_time).getTime() > Date.now()));
     })
     .catch((err) => {
       console.error("AVAILABLE SLOTS ERROR", err);
@@ -1823,7 +1865,7 @@ export default function Booking() {
     .finally(() => {
       setLoadingSlots(false);
     });
-}, [booking.specialist]);
+}, [booking.specialist, user?.id, slotsVersion]);
 
   // Read specialistId from URL query params and preselect specialist
   useEffect(() => {
@@ -1850,6 +1892,41 @@ export default function Booking() {
     }
   }, []);
 
+  // Back from the magic link: restore the choices made before signing in
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current || authLoading || !user || loadingSpecialists) return;
+    const pending = readPendingBooking();
+    if (!pending) return;
+    restoredRef.current = true;
+    const specialist = dbSpecialists.find((s) => s.id === pending.specialistId);
+    const service = SERVICES.find((s) => s.id === pending.serviceId);
+    if (!specialist || !service) {
+      clearPendingBooking();
+      return;
+    }
+    markRestoredInThisTab();
+    if (pending.search) {
+      window.history.replaceState(null, "", `/booking${pending.search}`);
+    }
+    setBooking((b) => ({
+      ...b,
+      service,
+      specialist: toSpecialist(specialist),
+      step: 3,
+      email: b.email || user.email || "",
+    }));
+  }, [authLoading, user, loadingSpecialists, dbSpecialists]);
+
+  const startLogin = (): void => {
+    savePendingBooking({
+      serviceId: booking.service?.id ?? "",
+      specialistId: booking.specialist?.id ?? "",
+      search: window.location.search,
+    });
+    navigate("/login?redirect=/booking");
+  };
+
   // Scroll to top on step change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1870,6 +1947,18 @@ export default function Booking() {
       !booking.time
     ) {
       setSubmitError("يرجى التأكد من اكتمال بيانات الحجز قبل الإرسال.");
+      return;
+    }
+
+    // A slot must not be held for an address the notification would reject
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.email.trim())) {
+      setSubmitError("يرجى إدخال بريد إلكتروني صحيح.");
+      return;
+    }
+
+    // Signed out meanwhile (another tab, expired session): show the sign-in step
+    if (!user) {
+      setBooking((b) => ({ ...b, step: 3 }));
       return;
     }
 
@@ -1925,113 +2014,8 @@ export default function Booking() {
       created_at: new Date().toISOString(),
     };
 
-    // 4. Submit
-    setIsSubmitting(true);
-    setSubmitError(null);
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        let msg = "تعذّر إرسال طلب الحجز حالياً. يرجى المحاولة مرة أخرى أو التواصل معنا عبر واتساب.";
-        try {
-          const data = await res.json();
-          if (data?.errors?.length) msg = data.errors.map((e: { message: string }) => e.message).join(" ");
-        } catch { /* ignore parse error */ }
-        setSubmitError(msg);
-        return;
-      }
-      // Success
-       try {
-  if (
-    user?.id &&
-    booking.specialist?.id &&
-    booking.time
-  ) {
-    const ownershipToken = crypto.randomUUID();
-
-    // STEP 1
-    const consultation =
-      await ConsultationRepository.createConsultation({
-        user_id: user.id,
-
-        specialist_id: booking.specialist.id,
-
-        slot_id: booking.time,
-
-        reservation_status: null,
-
-        expires_at: new Date(
-          Date.now() + 15 * 60 * 1000
-        ).toISOString(),
-
-        confirmed_at: null,
-        cancelled_at: null,
-        rescheduled_from: null,
-        cancellation_reason: null,
-
-        ownership_token: ownershipToken,
-      });
-
-    console.log(
-      "[BOOKING] Consultation Created",
-      consultation.id
-    );
-
-    // STEP 2
-    const reservation =
-      await SlotReservationRepository.reserveSlot({
-        slotId: booking.time,
-        userId: user.id,
-        consultationId: consultation.id,
-      });
-
-    if (reservation) {
-      console.log(
-        "[BOOKING] Reservation Created",
-        reservation.id
-      );
-
-      // STEP 3
-      updateBookingIdentifiers({
-        consultationId: consultation.id,
-        reservationId: reservation.id,
-        ownershipToken,
-      });
-
-      console.log(
-        "[BOOKING] Session Identifiers Updated"
-      );
-    } else {
-      console.warn(
-        "[BOOKING] Slot already reserved"
-      );
-    }
-  }
-} catch (integrationError) {
-  console.error(
-    "[BOOKING INTEGRATION ERROR]",
-    integrationError
-  );
-}     
-      setConfirmed(true);
-      // ─── Analytics: mark booked_after_result = true (fire-and-forget) ────────────────────
-      // Only called after Formspree success. Does not block UX or show errors to user.
-      // urlSessionId is the sessionId from URL params (set above in payload build).
-      // If user is not authenticated or sessionId is missing, returns silently.
-      if (urlSessionId) {
-        void markScreeningBookedAfterResult(
-  urlSessionId,
-  payload.service_id,
-  payload.specialist_id
-);
-      }
-      // ─── Sprint 6A: Persist booking request to Supabase (fire-and-forget) ────────────────
-      // Only runs after Formspree success (res.ok). Never blocks UI.
-      // Only persists for authenticated users — anonymous bookings remain in Formspree only.
-      // Reuses the same payload and screeningContext already built for Formspree.
+    // The team's copy of the request, kept even when the email notice fails
+    const recordBookingRequest = (ok: boolean, status: string): void => {
       void saveBookingRequest({
         // Contact
         full_name: payload.full_name,
@@ -2074,13 +2058,75 @@ export default function Booking() {
         screening_context_found: screeningContext.screening_context_found,
         screening_context_source: screeningContext.screening_context_source,
         // Formspree status
-        formspree_ok: true,
-        formspree_status: "submitted",
+        formspree_ok: ok,
+        formspree_status: status,
         // Booking flags
         booked_after_result: !!urlSessionId,
       });
+    };
+
+    // 4. Book the slot first (all-or-nothing in the database), then notify
+    setIsSubmitting(true);
+    setSubmitError(null);
+    let slotHeld = false;
+    try {
+      const { data: booked, error: bookingError } = await supabase.rpc("book_slot", {
+        p_slot_id: booking.time,
+        p_service_id: booking.service.id,
+      });
+      if (bookingError || !booked?.success) {
+        if (bookingError) console.error("[BOOKING] book_slot failed", bookingError);
+        // 42501: the database refused the call because the session is gone
+        const errorCode = bookingError?.code === "42501" ? "NOT_AUTHENTICATED" : booked?.error_code;
+        setSubmitError(BOOKING_ERRORS[errorCode] ?? GENERIC_BOOKING_ERROR);
+        if (booked?.error_code === "SLOT_UNAVAILABLE") {
+          setSlotsVersion((v) => v + 1);
+          setBooking((b) => ({ ...b, step: 3, time: null }));
+        }
+        return;
+      }
+      slotHeld = true;
+      try {
+        updateBookingIdentifiers({
+          consultationId: booked.consultation_id,
+          reservationId: booked.reservation_id,
+          ownershipToken: booked.ownership_token,
+        });
+      } catch (sessionError) {
+        console.error("[BOOKING] session identifiers", sessionError);
+      }
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        recordBookingRequest(false, `failed_${res.status}`);
+        setSubmitError(SLOT_HELD_NOT_SENT_ERROR);
+        return;
+      }
+      // Success
+      setConfirmed(true);
+      // ─── Analytics: mark booked_after_result = true (fire-and-forget) ────────────────────
+      // Only called after Formspree success. Does not block UX or show errors to user.
+      // urlSessionId is the sessionId from URL params (set above in payload build).
+      // If user is not authenticated or sessionId is missing, returns silently.
+      if (urlSessionId) {
+        void markScreeningBookedAfterResult(
+  urlSessionId,
+  payload.service_id,
+  payload.specialist_id
+);
+      }
+      // ─── Sprint 6A: Persist booking request to Supabase (fire-and-forget) ────────────────
+      // Only runs after Formspree success (res.ok). Never blocks UI.
+      // Only persists for authenticated users — anonymous bookings remain in Formspree only.
+      // Reuses the same payload and screeningContext already built for Formspree.
+      recordBookingRequest(true, "submitted");
     } catch {
-      setSubmitError("تعذّر إرسال طلب الحجز حالياً. يرجى المحاولة مرة أخرى أو التواصل معنا عبر واتساب.");
+      if (slotHeld) recordBookingRequest(false, "network_error");
+      setSubmitError(slotHeld ? SLOT_HELD_NOT_SENT_ERROR : GENERIC_BOOKING_ERROR);
     } finally {
       setIsSubmitting(false);
     }
@@ -2215,14 +2261,34 @@ export default function Booking() {
                       dbSpecialists={dbSpecialists}
                     />
                    )}
-                  {booking.step === 3 && (
-                    <Step3Clean
-                      booking={booking}
-                      setBooking={setBooking}
-                      availableSlots={availableSlots}
-                      onContinue={() => setBooking((b) => ({ ...b, step: 4 }))}
-                   />
-                 )}
+                  {booking.step === 3 && !authLoading && !user && (
+                    <LoginGate
+                      onLogin={startLogin}
+                      onBack={() => {
+                        clearPendingBooking();
+                        setBooking((b) => ({ ...b, step: 2 }));
+                      }}
+                    />
+                  )}
+                  {booking.step === 3 && user && (
+                    <>
+                      {submitError && (
+                        <div className="mb-4 p-4 rounded-2xl text-sm text-center" style={{ background: "rgba(239,68,68,0.07)", color: "#DC2626" }}>
+                          {submitError}
+                        </div>
+                      )}
+                      <Step3Clean
+                        booking={booking}
+                        setBooking={setBooking}
+                        availableSlots={availableSlots}
+                        onContinue={() => {
+                          clearPendingBooking();
+                          setSubmitError(null);
+                          setBooking((b) => ({ ...b, step: 4 }));
+                        }}
+                      />
+                    </>
+                  )}
                   {booking.step === 4 && (
                     <Step4
                       booking={booking}

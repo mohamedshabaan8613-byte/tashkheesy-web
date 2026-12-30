@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useSupabaseAuth, AUTH_MESSAGES } from "@/context/AuthContext";
+import { readPendingBooking, wasRestoredInThisTab } from "@/lib/pendingBooking";
 
 // ─── Quick action definition ─────────────────────────────────────────────────
 interface QuickAction {
@@ -78,6 +79,13 @@ const QUICK_ACTIONS: QuickAction[] = [
 export default function Account() {
   const { user, loading, signOut } = useSupabaseAuth();
   const [, navigate] = useLocation();
+
+  // Signed in from the booking page: go back to finish the booking
+  useEffect(() => {
+    if (!loading && user && readPendingBooking() && !wasRestoredInThisTab()) {
+      navigate("/booking");
+    }
+  }, [user, loading, navigate]);
 
   // Redirect to /login if not authenticated
   useEffect(() => {
